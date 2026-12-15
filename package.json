@@ -1,0 +1,9 @@
+{
+  "name": "simulador-europa",
+  "private": true,
+  "type": "module",
+  "description": "Web del Simulador Europa y robot que calcula los datos y las simulaciones",
+  "dependencies": {
+    "puppeteer-core": "^24.0.0"
+  }
+}

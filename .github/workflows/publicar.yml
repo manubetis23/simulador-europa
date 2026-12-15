@@ -1,0 +1,29 @@
+name: Publicar la web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**']
+  workflow_dispatch: {}
+concurrency:
+  group: robot
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Simular con la versión nueva (antes de publicarla)
+        run: node robot/robot.mjs
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
+      - name: Subir web/ a Bunny y vaciar la caché
+        run: node robot/publicar.mjs
+        env:
+          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
+          BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}

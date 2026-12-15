@@ -1,0 +1,32 @@
+name: Robot (datos y simulaciones)
+on:
+  schedule:
+    # cada 15 min (hora UTC). Con partidos en juego cada ejecución repite durante 14 min, una vuelta cada 90 s
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Recalcular las simulaciones aunque no haya cambios'
+        type: boolean
+        default: false
+concurrency:
+  group: robot
+  cancel-in-progress: false
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Leer datos, simular y publicar en Bunny
+        run: node robot/robot.mjs
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          BUNNY_STORAGE_KEY: ${{ secrets.BUNNY_STORAGE_KEY }}
+          LOOP_MIN: '14'
+          CYCLE_S: '90'
+          FORCE_SIMS: ${{ inputs.forzar && '1' || '0' }}
