@@ -24,6 +24,9 @@ const FORCE = process.env.FORCE_SIMS === '1';
 const SKIP_SIMS = process.env.SKIP_SIMS === '1';
 
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+// resumen visible en GitHub (anotaciones de la ejecución)
+const note = (...a) => { log(...a); if (process.env.GITHUB_ACTIONS) console.log('::notice::' + a.join(' ').replace(/\r?\n/g, ' ')); };
+if (!OUT_DIR && !SKEY) { console.log('::error::Falta el secreto BUNNY_STORAGE_KEY'); process.exit(1); }
 const stor = p => `https://${HOST}/${ZONE}/${p}`;
 async function getPrev() {
   if (OUT_DIR) { const f = path.join(OUT_DIR, 'feed.json'); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
@@ -139,17 +142,17 @@ async function cycle(html) {
   F.robot = { ts: now, v: 2, simsig: prevSig || '', credits: guard.note };
   for (const c of Object.keys(F.comps)) { const x = F.comps[c], o = x.odds || {}, e = x.espn || {};
     log(`${c}: ESPN ${e.ok ? 'ok ' + e.events : 'ERROR ' + (e.err || '')} · Odds ${o.ok ? o.ts + ' (' + o.events + ')' : o.err ? 'ERROR ' + o.err : '—'}`); }
-  log(`créditos The Odds API: ${guard.rem ?? '?'} (${guard.note})`);
+  note(`Créditos de The Odds API: ${guard.rem ?? '?'} (${guard.note})`);
   if (Object.values(F.unmatched || {}).some(v => v.length)) log('Equipos sin reconocer:', JSON.stringify(F.unmatched));
   if (!SKIP_SIMS && (FORCE || sig !== prevSig)) {
     const body = JSON.stringify(F);
     const comps = [...Object.keys(F.comps), 'eps'];
     const res = await sims(html, body, comps);
-    for (const [c, out] of Object.entries(res)) { const b = JSON.stringify(out); await put(`sim-${c}.json`, b); log(`sim-${c}.json ${(b.length / 1024).toFixed(0)} KB, ${out.secs}s en página`); }
+    for (const [c, out] of Object.entries(res)) { const b = JSON.stringify(out); await put(`sim-${c}.json`, b); note(`sim-${c}.json ${(b.length / 1024).toFixed(0)} KB, ${out.secs} s`); }
     F.robot.simsig = sig;
   } else log('Simulaciones sin cambios');
   await put('feed.json', JSON.stringify({ ...F, sch }));
-  log('Publicado datos/feed.json');
+  note(`Publicado datos/feed.json · ${Object.entries(F.comps).map(([c, x]) => c + ': ESPN ' + (x.espn && x.espn.ok ? 'ok' : 'ERROR') + ', cuotas ' + (x.odds && x.odds.ok ? 'ok' : x.odds && x.odds.err ? 'ERROR ' + x.odds.err : '—')).join(' · ')}`);
   return F;
 }
 
