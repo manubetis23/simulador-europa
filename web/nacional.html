@@ -230,7 +230,8 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec" id="l-modelo"><div class="wrap">
   <h2>Cómo se calcula</h2>
   <ul class="note" id="lmod">
-    <li>Fuerza de cada equipo: Elo de <a href="http://clubelo.com/">ClubElo</a>, actualizado cada día. Si un partido tiene cuotas de DraftKings (vía ESPN), se juega con la probabilidad del mercado.</li>
+    <li>Fuerza de cada equipo: Elo de <a href="http://clubelo.com/">ClubElo</a>, actualizado cada día; si ClubElo no responde, un Elo propio calculado con los resultados de esta temporada.</li>
+    <li>Cuotas: los partidos con cuotas de DraftKings (vía ESPN) se juegan con la probabilidad del mercado, y esas cuotas corrigen el Elo de todos los equipos para el resto de la temporada (ajuste bayesiano: el mercado pesa algo más que el Elo).</li>
     <li>Cada simulación juega todos los partidos que faltan con goles de Poisson, añade incertidumbre al Elo y lo actualiza con cada resultado simulado.</li>
     <li>Desempates de LaLiga: puntos, enfrentamiento directo (puntos y diferencia de goles entre los empatados) y después diferencia de goles general.</li>
     <li>Plazas europeas de España: 4 de Champions (5 si España gana la plaza extra por coeficiente, que sale de la página <a href="/#eps">Plazas extra</a>), una de Europa League para el 5.º y otra para el campeón de Copa, y una de Conference. Si el campeón de Copa ya va a Europa por la liga, su plaza pasa al siguiente de la tabla.</li>
@@ -330,7 +331,7 @@ function render() {
 function chips(el, D) {
   const live = D.live || (D.fixtures || []).some(f => f.st === 'in');
   $(el).className = 'chip' + (live ? ' live' : '');
-  $(el).innerHTML = `<i></i>${live ? 'En directo · ' : ''}Actualizado ${fmtTs(D.ts)} · ${D.N.toLocaleString('es-ES')} simulaciones · Elo ${D.eloSrc === 'ClubElo' ? 'ClubElo' : 'propio (ClubElo no respondió)'}`;
+  $(el).innerHTML = `<i></i>${live ? 'En directo · ' : ''}Actualizado ${fmtTs(D.ts)} · ${D.N.toLocaleString('es-ES')} simulaciones · Elo ${D.eloSrc === 'ClubElo' ? 'ClubElo' : 'propio'}${D.eloMkt ? ` corregido con las cuotas de ${D.eloMkt} partidos` : ''}`;
 }
 function renderLaLiga() {
   const D = cur(), tm = D.teams, me = ME && tm.find(t => t.code === ME);
