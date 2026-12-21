@@ -9,6 +9,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runNacional } from './nacional.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HTML_FILE = process.env.LOCAL_HTML || path.join(ROOT, 'web', 'index.html');
@@ -35,6 +36,14 @@ async function getPrev() {
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('Bunny GET ' + r.status);
   return r.json();
+}
+async function getData(name) {           // un JSON ya publicado en datos/ (null si no existe)
+  try {
+    if (OUT_DIR) { const f = path.join(OUT_DIR, name); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null; }
+    if (!SKEY) return null;
+    const r = await fetch(stor('datos/' + name), { headers: { AccessKey: SKEY } });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
 }
 async function put(name, body) {
   if (OUT_DIR) { fs.mkdirSync(OUT_DIR, { recursive: true }); fs.writeFileSync(path.join(OUT_DIR, name), body); return; }
@@ -149,6 +158,7 @@ async function cycle(html) {
     const comps = [...Object.keys(F.comps), 'eps'];
     const res = await sims(html, body, comps);
     for (const [c, out] of Object.entries(res)) { const b = JSON.stringify(out); await put(`sim-${c}.json`, b); note(`sim-${c}.json ${(b.length / 1024).toFixed(0)} KB, ${out.secs} s`); }
+    Object.defineProperty(F, '__eps', { value: res.eps, enumerable: false });
     F.robot.simsig = sig;
   } else log('Simulaciones sin cambios');
   await put('feed.json', JSON.stringify({ ...F, sch }));
@@ -156,11 +166,30 @@ async function cycle(html) {
   return F;
 }
 
+// ---- ligas y copas nacionales (LaLiga y Copa del Rey): sin Chrome, el motor corre en Node
+let nacT = 0, nacLive = false, nacPrev = null;
+async function nacional(epsOut) {
+  const gap = nacLive ? 90e3 : 10 * 60e3;
+  if (nacT && Date.now() - nacT < gap && !FORCE) return;
+  nacT = Date.now();
+  try {
+    if (!nacPrev) nacPrev = { laliga: await getData('nac-laliga.json'), copa: await getData('nac-copa.json') };
+    let pEps = null;
+    const eps = epsOut || await getData('sim-eps.json');
+    const es = eps && eps.stA && eps.stA.find(x => x.k === 'ESP'); if (es && es.top != null) pEps = es.top;
+    const o = await runNacional({ prev: nacPrev, pEps, force: FORCE, log });
+    for (const k of ['laliga', 'copa']) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
+    nacPrev = o;
+    nacLive = !!(o.laliga && o.laliga.live) || !!(o.copa && o.copa.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
+  } catch (e) { console.log('::warning::Ligas nacionales: ' + e.message); }
+}
+
 const html = fs.readFileSync(HTML_FILE, 'utf8');
 const start = Date.now();
 for (;;) {
   const t0 = Date.now();
   const F = await cycle(html);
-  if (!LOOP_MIN || !isLive(F) || Date.now() - start > LOOP_MIN * 60e3) break;
+  await nacional(F.__eps);
+  if (!LOOP_MIN || !(isLive(F) || nacLive) || Date.now() - start > LOOP_MIN * 60e3) break;
   const wait = CYCLE_S * 1e3 - (Date.now() - t0); if (wait > 0) await new Promise(z => setTimeout(z, wait));
 }
