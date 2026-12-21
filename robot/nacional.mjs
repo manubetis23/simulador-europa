@@ -70,10 +70,19 @@ async function standings(slug) {
 }
 
 // ---- Elo: ClubElo del día; si no responde, Elo propio desde los resultados
+// Prueba fetch y, si falla, curl (algunos servidores viejos cortan a Node); el error dice la causa real
+async function clubEloText(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { 'User-Agent': 'Mozilla/5.0 (simulador-europa robot)' } });
+    if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text();
+  } catch (e) {
+    const why = e.cause ? (e.cause.code || e.cause.message) : e.message;
+    try { const { execFileSync } = await import('node:child_process'); return execFileSync('curl', ['-sSfL', '--max-time', '25', url], { encoding: 'utf8', maxBuffer: 2e7 }); }
+    catch (e2) { throw new Error(`fetch: ${why} · curl: ${String(e2.stderr || e2.message).trim().slice(0, 160)}`); }
+  }
+}
 async function clubElo(dateStr) {
-  const ctl = AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
-  const r = await fetch(CLUBELO + dateStr, { signal: ctl }); if (!r.ok) throw new Error('ClubElo ' + r.status);
-  const t = await r.text(), rows = t.trim().split('\n').slice(1).map(l => l.split(','));
+  const t = await clubEloText(CLUBELO + dateStr), rows = t.trim().split('\n').slice(1).map(l => l.split(','));
   if (rows.length < 100) throw new Error('ClubElo vacío');
   return rows.map(x => ({ club: x[1], country: x[2], level: +x[3], elo: +x[4] }));
 }
