@@ -111,6 +111,59 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="picker" id="picker" role="dialog" aria-label="Elegir equipo"><div class="pk"><div class="top"><h2>Elige equipo</h2><button id="pkclose">Cerrar</button></div><div class="pkg" id="pkg"></div></div></div>
 
 <style>
+#genv{display:none}
+body.genmode #genv{display:block}
+body.genmode>header.hero,body.genmode>section.sec,body.genmode .mini,body.genmode .gt-link{display:none}
+.ghero{color:#fff;background:var(--hero);padding:clamp(28px,4vw,48px) max(4vw,16px)}
+.ghero .wrap{display:flex;flex-wrap:wrap;gap:24px 32px;align-items:flex-end}
+.gh1{flex:999 1 520px}
+.ghero .kick{font-size:14px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.9}
+.ghero h1{font-size:clamp(36px,5vw,58px);margin:.2em 0 .25em}
+.ghero .sub{margin:0;max-width:62ch;color:rgba(255,255,255,.92)}
+.glive{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;font-weight:600;padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.2)}
+.glive i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6)}
+.glive.on i{background:#2fd17a;animation:pulse 2s infinite}
+.gkpi{flex:1 1 460px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.gkpi div{background:rgba(0,0,0,.2);border-radius:12px;padding:14px}
+.gkpi b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.gkpi span{display:block;font-size:14px;margin-top:6px}
+#genv .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px;margin-bottom:12px}
+#genv .note{color:var(--mut);margin:.4em 0 0;max-width:70ch}
+.gleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mut);margin:0 0 10px}
+.gleg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#genv i.z8{background:var(--g)}#genv i.z24{background:light-dark(#7fb3d9,#3d78a6)}#genv i.zo{background:light-dark(#e8a79c,#8a3a2e)}
+.gtab{width:100%;border-collapse:collapse;font-size:15px}
+.gtab th{font-size:13px;color:var(--mut);font-weight:600;text-align:right;padding:6px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+.gtab td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gtab .t{text-align:left}
+.gtab tr.cut td{border-bottom:2px dashed color-mix(in srgb,var(--ink) 45%,transparent)}
+.gtab tr td:first-child{font-weight:700}
+.gtab tr.z8 td:first-child{color:var(--g)}.gtab tr.z24 td:first-child{color:light-dark(#2f6f9f,#7fb3d9)}.gtab tr.zo td:first-child{color:var(--red)}
+.gtab td.p8 b{color:var(--g)}.gtab td.po{color:var(--red)}
+.gtab .up{color:var(--g)}.gtab .dn{color:var(--red)}
+.gtm{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;font-weight:600;min-width:0}
+.gtm:hover span{text-decoration:underline}
+.gbar{display:flex;width:120px;height:8px;border-radius:4px;overflow:hidden;background:var(--card)}
+.gbar i{display:block;height:100%}
+.cards.gcards{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.gteam{display:flex;align-items:center;gap:10px}
+.gteam .gtm{flex:1}.gteam .gtm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gxg{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.gteam b{font:700 24px/1 "Barlow Condensed",sans-serif;min-width:1em;text-align:right}
+.gm{display:grid;gap:6px}
+.gnote{font-size:13px;color:var(--mut)}.gnote b{color:var(--ink)}
+.gdec{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:color-mix(in srgb,var(--gold) 40%,var(--bg));color:var(--ink);padding:2px 8px;border-radius:999px}
+.gfin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:20px 40px;align-items:start}
+@media(max-width:860px){.gfin{grid-template-columns:minmax(0,1fr)}}
+.gteams{background:var(--card);border-radius:16px;padding:clamp(18px,3vw,28px)}
+.gteams .pkg{margin-top:14px}
+.gteams .pkg a{display:flex;align-items:center;gap:10px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:52px;padding:6px 10px;color:var(--ink);text-decoration:none}
+.gteams .pkg a:hover{border-color:var(--g)}
+#genv .tabs{flex-wrap:wrap}
+@media(max-width:620px){.gtab .hm{display:none}.gtab td,.gtab th{padding:7px 6px}.gtab .gtm .cr{width:20px;height:20px}}
+</style>
+<div id="genv"><div class="band"><div class="wrap"><p class="status" id="gstat">Cargando…</p></div></div></div>
+<style>
 .hero{color:#fff;background:repeating-linear-gradient(90deg,var(--hero) 0 72px,color-mix(in srgb,var(--hero) 85%,var(--tc2)) 72px 144px);transition:background-color .3s}
 .hero .wrap{position:relative}
 .head{display:flex;align-items:center;gap:clamp(16px,3vw,28px)}
@@ -583,7 +636,7 @@ const HASH0=location.hash.slice(1),HP=parseHash(HASH0),PAGE=HP?HP.page:'ucl',TEA
 const CRESTS={},CRV=1,crestURL=(dir,code)=>CRESTS[dir+code]||`escudos/${dir}${code}.svg`;
 const CRESTP=Promise.race([Promise.all((PAGE==='eps'?Object.keys(COMPS):[PAGE]).filter(k=>COMPS[k]).map(k=>fetch('escudos/'+k+'.json?v='+CRV).then(r=>r.ok?r.json():{}).then(j=>Object.assign(CRESTS,j)).catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]);
 // solo cambiar de competición recarga; los enlaces a secciones se desplazan sin tocar la dirección
-window.addEventListener('hashchange',()=>{const r=parseHash(location.hash.slice(1));if(r&&(r.page!==PAGE||r.team))location.reload()});
+window.addEventListener('hashchange',()=>{const r=parseHash(location.hash.slice(1));if(r&&(r.page!==PAGE||r.team||(r.page!=='eps'&&!document.body.classList.contains('genmode'))))location.reload()});
 document.addEventListener('click',e=>{const a=e.target.closest('.nav a[href^="#"]');if(!a)return;const el=document.getElementById(a.getAttribute('href').slice(1));if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'})}});
 const LS='simfase-v3',LS_OLD='betis-ucl-local-v2';
 const DEF={prm:{n:200000,nc:20000,v3:1,h:90,sd:40,k:30,hot:1,auto:1,mkt:1,live:1,sp:60,rho:-.06},c:{}};
@@ -836,6 +889,7 @@ async function run(N,forced,prog,opt){
   const out=new Int8Array(N*m),pos=new Uint8Array(N*36),pts=new Uint8Array(N*36);
   const T=new Float64Array(216),r=new Float64Array(36),key=new Float64Array(36),ord=[...Array(36).keys()];
   const fo=pend.map(i=>forced&&forced[i]!=null?forced[i]:-1),SO=opt&&opt.soff||0,KR=opt&&opt.keepR?new Int16Array(N*36):null;
+  const mg=new Float64Array(2*m),msc=new Uint32Array(m*64),gs=new Float64Array(72);
   for(let s=0;s<N;s++){
     T.set(T0);r.set(r0);seed(s+SO,999);
     if(P.sd>0)for(let t=0;t<36;t++)r[t]+=P.sd*gauss();
@@ -843,14 +897,20 @@ async function run(N,forced,prog,opt){
       if(q.fix){lh=q.lh;la=q.la}else{const x0=(r[f.h]-r[f.a]+P.h)/730;lh=Math.exp(.45+.75*x0)*q.fr;la=Math.exp(.45-.75*x0)*q.fr}
       const M=q.dc&&rho?Math.max(1,1-lh*la*rho,1-rho):1,g=fo[j]>=0?condSample(lh,la,q.off,q.dc?rho:0,fo[j]):null;let x,y;
       if(g){x=g[0];y=g[1]}else{let a,b,ok;do{a=pois(lh);b=pois(la);ok=M===1||(a<2&&b<2?R()*M<=tau(a,b,lh,la,rho):R()*M<=1)}while(!ok);x=q.off[0]+a;y=q.off[1]+b}
-      addT(T,f.h,f.a,x,y);out[s*m+j]=x>y?0:x===y?1:2;if(P.hot)upd(r,f.h,f.a,x,y)}
+      addT(T,f.h,f.a,x,y);out[s*m+j]=x>y?0:x===y?1:2;mg[2*j]+=x;mg[2*j+1]+=y;msc[j*64+Math.min(x,7)*8+Math.min(y,7)]++;if(P.hot)upd(r,f.h,f.a,x,y)}
     const cmp=rankOf(T);seed(s+SO,998);for(let t=0;t<36;t++)key[t]=R();
     ord.sort((x,y)=>cmp(x,y)||key[y]-key[x]);
     for(let k=0;k<36;k++)pos[s*36+ord[k]]=k+1;
-    for(let t=0;t<36;t++)pts[s*36+t]=T[t];
+    for(let t=0;t<36;t++){pts[s*36+t]=T[t];gs[t]+=T[36+t];gs[36+t]+=T[72+t]}
     if(KR)for(let t=0;t<36;t++)KR[s*36+t]=Math.round(r[t]);
     if(s%2500===2499){prog&&prog((s+1)/N);await new Promise(z=>setTimeout(z));if(opt&&opt.stop&&opt.stop())return null}}
-  return{N,pend,m,out,pos,pts,rr:KR}}
+  return{N,pend,m,out,pos,pts,rr:KR,mg,msc,gs}}
+// para la portada general: goles esperados de cada partido, marcador más repetido con cada resultado, goles de cada equipo al final y quién acaba 1º
+function gextra(Rr){const{N,m,mg,msc,gs,pos}=Rr,r3=x=>Math.round(x*1000)/1000,xg=[],ms=[];
+  for(let j=0;j<m;j++){xg.push([r3(mg[2*j]/N),r3(mg[2*j+1]/N)]);const b=[null,null,null],bv=[0,0,0];
+    for(let k=0;k<64;k++){const n=msc[j*64+k];if(!n)continue;const x=k>>3,y=k&7,o=x>y?0:x===y?1:2;if(n>bv[o]){bv[o]=n;b[o]=[x,y]}}ms.push(b)}
+  const p1=new Float64Array(36);for(let s=0;s<N;s++)for(let t=0;t<36;t++)if(pos[s*36+t]===1){p1[t]++;break}
+  return{xg,ms,gfa:Array.from({length:36},(_,t)=>[r3(gs[t]/N),r3(gs[36+t]/N)]),p1:Array.from(p1,x=>r3(x/N))}}
 function summarize(Rr){
   const{N,m,pos,pts,out,pend}=Rr,tm=TEAMS.map(()=>({t8:0,t16:0,t24:0,xp:0})),bpos=new Float64Array(37),bp={},b8=new Uint8Array(N),b16=new Uint8Array(N),b24=new Uint8Array(N);
   for(let s=0;s<N;s++){for(let t=0;t<36;t++){const p=pos[s*36+t],o=tm[t];if(p<=8)o.t8++;if(p<=16)o.t16++;if(p<=24)o.t24++;o.xp+=pts[s*36+t]}
@@ -1099,12 +1159,12 @@ async function robotDump(){const N=+S.prm.n,M=+S.prm.nc,t0=performance.now(),r5=
   const out={v:1,sig:feedSig(),ts:FEED&&FEED.robot?FEED.robot.ts:null,N,M,pend,psrc,tm:S0.tm.map(o=>[o.t8,o.t16,o.t24,o.xp].map(r5)),avg:ar(B0.avg),slot:B0.slot.map(ar),order:B0.order,teams:{}};
   const list=pend.filter(i=>FIX[i].md===md),CR=new Map();let CN=0;
   for(const i of list){const j=pend.indexOf(i),pr=S0.cond[j].map(o=>o.p),rs=[];for(let o=0;o<3;o++){if(pr[o]<.002){rs.push(null);continue}const R2=await run(M,{[i]:o});CN+=M;rs.push(R2.pos)}CR.set(i,rs)}
-  out.CONDN=CN;const GS=['t8','t16','t24'];
+  out.CONDN=CN;out.gx=gextra(Rr);const GS=['t8','t16','t24'],DEC={},rg=a=>{const b=a.filter(x=>x===x);return b.length?Math.max(...b)-Math.min(...b):0};
   for(let t=0;t<36;t++){ME=t;SUM=summarize(Rr);BR=bracketStats(Rr);CONDP=new Map();const cp=[];
     for(const i of list){const runs=CR.get(i).map(pos=>{if(!pos)return null;const a={t8:new Uint8Array(M),t16:new Uint8Array(M),t24:new Uint8Array(M)};
         for(let s=0;s<M;s++){const p=pos[s*36+t];a.t8[s]=p<=8;a.t16[s]=p<=16;a.t24[s]=p<=24}return a});
       const mean=a=>{let x=0;for(let s=0;s<a.length;s++)x+=a[s];return x/a.length},v={};for(const G of GS)v[G]=runs.map(r=>r?mean(r[G]):NaN);
-      const c={runs,v,M,st:{}};GS.forEach(G=>cstat(c,G));CONDP.set(i,c);cp.push([i,{t8:v.t8.map(r5),t16:v.t16.map(r5),t24:v.t24.map(r5)},c.st])}
+      const c={runs,v,M,st:{}};GS.forEach(G=>cstat(c,G));DEC[i]=(DEC[i]||0)+rg(v.t8)+rg(v.t24);CONDP.set(i,c);cp.push([i,{t8:v.t8.map(r5),t16:v.t16.map(r5),t24:v.t24.map(r5)},c.st])}
     const ID={},cache=new Map(),bi=pend.find(i=>FIX[i].md===md&&(FIX[i].h===t||FIX[i].a===t)),nI=Math.min(M,50000);
     const get=async f=>{const k=JSON.stringify(f);if(!cache.has(k))cache.set(k,summarize(await run(nI,f)).tm[t]);return cache.get(k)};
     for(const G of GS){C.goal=G;const rows=ideal();if(!rows.length){ID[G]=null;continue}
@@ -1115,9 +1175,10 @@ async function robotDump(){const N=+S.prm.n,M=+S.prm.nc,t0=performance.now(),r5=
     C.goal='';
     out.teams[TEAMS[t][0]]={ex:SUM.tm.map(o=>r5(o.ex)),bpos:ar(SUM.bpos),bp:SUM.bp,cond:SUM.cond.map(c=>c.map(o=>[o.p,o.t8,o.t16,o.t24].map(r5))),bj:SUM.bj,sc:SUM.sc,
       po:ar(BR.po),r16:ar(BR.r16),pPO:r5(BR.pPO),p8:r5(BR.p8),cp,ideal:ID}}
-  out.secs=Math.round((performance.now()-t0)/100)/10;return out}
+  out.dec=Object.fromEntries(Object.entries(DEC).map(([i,v])=>[i,r5(v)]));out.secs=Math.round((performance.now()-t0)/100)/10;return out}
 if(ROBOT)window['__ROBOT_'+COMP]=robotDump;
 async function compute(){
+  if(GEN)return genCompute();
   if(busy){again=true;return}busy=true;
   if(WEB&&!ROBOT){await preLoad();if(preOK()){let ok=true;try{preShow()}catch(e){console.error(e);ok=false;PRE=null}if(ok){busy=false;if(again){again=false;compute()}return}}}
   const t0=performance.now(),N=+S.prm.n,csg=calcSig();
@@ -1226,7 +1287,7 @@ const closePicker=()=>$('picker').classList.remove('on');
 $('brand').onclick=openPicker;$('crestbtn').onclick=openPicker;$('pkclose').onclick=closePicker;
 $('picker').addEventListener('click',e=>{if(e.target.id==='picker')closePicker()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePicker()});
-$('pkg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closePicker();setTeam(+b.dataset.t)});
+$('pkg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;closePicker();if(GEN){location.hash=COMP+'/'+SLUG(TEAMS[+b.dataset.t][1]);return}setTeam(+b.dataset.t)});
 // cambiar de equipo reaprovecha la simulación hecha; solo recalcula lo propio del equipo
 async function setTeam(t){ME=t;C.me=TEAMS[t][0];save();try{sessionStorage.setItem('sim-me-'+COMP,TEAMS[t][0])}catch(e){}try{history.replaceState(null,'','#'+COMP+'/'+SLUG(TEAMS[t][1]))}catch(e){}texts();window.scrollTo({top:0});
   if(!busy&&preOK()){try{preShow();return}catch(e){console.error(e)}}
@@ -1235,6 +1296,95 @@ async function setTeam(t){ME=t;C.me=TEAMS[t][0];save();try{sessionStorage.setIte
     await condPhase();fixtures();const rows=ideal();$('status').textContent=`Recalculado para ${TEAMS[t][1]} en ${fx((performance.now()-t0)/1000)} s`;await idealRuns(rows)}
   catch(e){$('status').textContent='Error: '+e.message;console.error(e)}
   busy=false;if(again){again=false;compute()}}
+/* ===== Portada general de la competición: sin equipo elegido (#ucl, #uel, #uecl) ===== */
+const GEN=!H&&!ROBOT&&!TEAMQ&&COMP===PAGE;
+let GD=null,GVIEW='sim',GMD=0,EPSK=null,EPSV='';
+const pcg=x=>isNaN(x)?'–':x>0&&x<.005?'<1%':x<1&&x>.995?'>99%':pc(x);
+const tlink=(t,c='s')=>`<a class="gtm" href="#${COMP}/${SLUG(TEAMS[t][1])}">${crest(t,c)}<span>${nm(t)}</span></a>`;
+async function epsKo(){const v=FEED&&FEED.robot&&FEED.robot.ts;if(!v||EPSV===v)return;EPSV=v;
+  try{const r=await fetch('datos/sim-eps.json?t='+encodeURIComponent(v),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.ko&&j.ko[COMP])EPSK={ts:j.ts,k:j.ko[COMP]}}catch(e){}}
+// la tabla del «resultado más probable»: lo jugado y, en cada partido que falta, gana el favorito salvo en los más igualados (empate),
+// tantos empates como espera el modelo en cada jornada; el marcador, el más repetido en las simulaciones con ese resultado
+function mlTable(G){const{T0}=prep(false),T=new Float64Array(T0),res={},byMd={};
+  G.pend.forEach((i,j)=>{(byMd[FIX[i].md]=byMd[FIX[i].md]||[]).push(j)});
+  for(const js of Object.values(byMd)){const k=Math.round(js.reduce((a,j)=>a+G.p[j][1],0)),eq=new Set([...js].sort((x,y)=>Math.max(G.p[x][0],G.p[x][2])-Math.max(G.p[y][0],G.p[y][2])).slice(0,k));
+    for(const j of js){const p=G.p[j],o=eq.has(j)?1:p[0]>=p[2]?0:2,s=st(G.pend[j]),off=s&&s.st==='live'?[+s.hg||0,+s.ag||0]:[0,0];
+      let sc=G.ms&&G.ms[j]&&G.ms[j][o];if(!sc)sc=o===1?[Math.max(1,off[0],off[1]),Math.max(1,off[0],off[1])]:o===0?[Math.max(off[0],off[1]+1),off[1]]:[off[0],Math.max(off[1],off[0]+1)];
+      const f=FIX[G.pend[j]];addT(T,f.h,f.a,sc[0],sc[1]);res[G.pend[j]]=sc}}
+  const cmp=rankOf(T),o=[...Array(36).keys()].sort((x,y)=>cmp(x,y)||TEAMS[x][1].localeCompare(TEAMS[y][1]));return{T,o,res}}
+function genData(Rr){const S0=summarize(Rr),B0=bracketStats(Rr),X=gextra(Rr);
+  return{N:Rr.N,pend:Rr.pend,tm:S0.tm.map(o=>[o.t8,o.t16,o.t24,o.xp]),avg:Array.from(B0.avg),p:S0.cond.map(c=>c.map(o=>o.p)),xg:X.xg,ms:X.ms,gfa:X.gfa,p1:X.p1,dec:null,src:'nav',ts:null}}
+function genFromPre(P){const t0=P.teams[TEAMS[0][0]],g=P.gx||{};
+  return{N:P.N,pend:P.pend,tm:P.tm,avg:P.avg,p:t0.cond.map(c=>c.map(o=>o[0])),xg:g.xg||null,ms:g.ms||null,gfa:g.gfa||null,p1:g.p1||null,dec:P.dec||null,src:'srv',ts:P.ts}}
+function gHero(G){const done=[...Array(CD.md).keys()].map(k=>k+1).filter(md=>FIX.every((f,i)=>f.md!==md||isFT(i))).length,live=FIX.filter((f,i)=>{const s=st(i);return s&&s.st==='live'}).length;
+  const by=(a,k)=>a.indexOf(Math.max(...a));
+  const left=FIX.filter((f,i)=>!isFT(i)).length;
+  const k=[];
+  if(G.p1){const t=by(G.p1);k.push(left?[pcg(G.p1[t]),`${nm(t)} acaba 1º`]:['1º',nm(t)])}
+  if(EPSK){const ch=TEAMS.map(t=>(EPSK.k[t[0]]||[])[4]||0),t=by(ch);k.push([pcg(ch[t]),`${nm(t)} gana la ${esc(CD.name)}`])}
+  const s24=G.tm.filter(o=>o[2]>.9995).length,out=G.tm.filter(o=>o[2]<.0005).length;
+  if(left)k.push([String(s24),`ya seguros en el top 24${out?` · ${out} ya eliminado${out>1?'s':''}`:''}`]);
+  return`<div class="ghero"><div class="wrap"><div class="gh1"><div class="kick">${esc(CD.name)} · fase liga · ${done?`tras ${done} de ${CD.md} jornadas`:'antes de empezar'}</div>
+    <h1>${left?'¿Cómo va a acabar la fase liga?':'Así acabó la fase liga'}</h1>
+    <p class="sub">${left?`${G.N.toLocaleString('es-ES')} simulaciones de los ${left} partidos que faltan. Durante los partidos se recalcula sola con el marcador y las cuotas en directo.`:`Clasificación final de los 36.${EPSK?' Más abajo, la probabilidad de cada equipo de llegar a cada ronda.':''}`}</p>
+    <div class="glive${live?' on':''}"><i></i>${live?`En directo: ${live} partido${live>1?'s':''} en juego · `:''}${G.src==='srv'?'actualizado '+ago(G.ts):'calculado en tu navegador'}</div></div>
+    <div class="gkpi">${k.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div></div>`}
+function gTable(G){const left=G.pend.length;if(!left)GVIEW='sim';const{T0}=prep(false),pj=new Array(36).fill(0);FIX.forEach((f,i)=>{if(isFT(i)){pj[f.h]++;pj[f.a]++}});
+  const zc=k=>k<=8?'z8':k<=24?'z24':'zo',cut=k=>k===8||k===24?' cut':'';
+  let h=`<div class="top"><div><h2>${left?'Clasificación esperada':'Clasificación final'}</h2><p class="note">${!left?'Los ocho primeros pasan a octavos; del 9º al 24º juegan el playoff.':GVIEW==='sim'?`Ordenada por puesto medio en las simulaciones. Puntos ${G.gfa?'y goles ':''}esperados al final y probabilidad de cada zona.`:'La tabla que sale si en cada partido pasa lo más probable: gana el favorito y, en los más igualados, empate (tantos como espera el modelo), con el marcador más repetido.'}</p></div>
+    <div class="tabs" role="group" aria-label="Tipo de clasificación"${left?'':' style="display:none"'}><button data-gv="sim" aria-pressed="${GVIEW==='sim'}">Por simulaciones</button><button data-gv="ml" aria-pressed="${GVIEW==='ml'}">Resultado más probable</button></div></div>
+    <div class="gleg"><span><i class="z8"></i>1º-8º: directo a octavos</span><span><i class="z24"></i>9º-24º: playoff</span><span><i class="zo"></i>25º-36º: eliminado</span></div>`;
+  if(GVIEW==='sim'){const o=[...Array(36).keys()].sort((x,y)=>G.avg[x]-G.avg[y]);
+    h+=`<div class="scroll"><table class="gtab"><thead><tr><th>#</th><th class="t">Equipo</th><th class="hm">PJ</th><th>Pts</th><th class="hm">DG</th><th>Pts esp.</th>${G.gfa?'<th class="hm" title="Goles a favor y en contra al final de la fase liga">GF-GC esp.</th>':''}<th class="hm">Puesto medio</th><th>Top 8</th><th>9º-24º</th><th>Fuera</th><th class="t hm">Reparto</th></tr></thead><tbody>`+
+    o.map((t,k)=>{const[t8,,t24,xp]=G.tm[t],dg=T0[36+t]-T0[72+t];
+      return`<tr class="${zc(k+1)}${cut(k+1)}"><td>${k+1}</td><td class="t">${tlink(t)}</td><td class="hm">${pj[t]}</td><td>${T0[t]}</td><td class="hm">${dg>0?'+':''}${dg}</td><td><b>${fx(xp)}</b></td>${G.gfa?`<td class="hm">${fx(G.gfa[t][0])} - ${fx(G.gfa[t][1])}</td>`:''}<td class="hm">${fx(G.avg[t])}</td><td class="p8"><b>${pcg(t8)}</b></td><td>${pcg(t24-t8)}</td><td class="po">${pcg(1-t24)}</td>
+        <td class="t hm"><span class="gbar" aria-hidden="true"><i class="z8" style="width:${(t8*100).toFixed(1)}%"></i><i class="z24" style="width:${((t24-t8)*100).toFixed(1)}%"></i><i class="zo" style="width:${((1-t24)*100).toFixed(1)}%"></i></span></td></tr>`}).join('')+'</tbody></table></div>'}
+  else{const M=mlTable(G),rk=[];[...Array(36).keys()].sort((x,y)=>G.avg[x]-G.avg[y]).forEach((t,k)=>rk[t]=k+1);
+    const nowO=(()=>{const c=rankOf(T0);return[...Array(36).keys()].sort((x,y)=>c(x,y)||TEAMS[x][1].localeCompare(TEAMS[y][1]))})(),nr=[];nowO.forEach((t,k)=>nr[t]=k+1);
+    h+=`<div class="scroll"><table class="gtab"><thead><tr><th>#</th><th class="t">Equipo</th><th>Pts</th><th>DG</th><th>GF</th><th>Frente a hoy</th><th>Por simulaciones</th></tr></thead><tbody>`+
+    M.o.map((t,k)=>{const T=M.T,dg=T[36+t]-T[72+t],mv=nr[t]-(k+1);
+      return`<tr class="${zc(k+1)}${cut(k+1)}"><td>${k+1}</td><td class="t">${tlink(t)}</td><td><b>${T[t]}</b></td><td>${dg>0?'+':''}${dg}</td><td>${T[36+t]}</td><td>${mv?`<span class="mv ${mv>0?'up':'dn'}">${mv>0?'▲':'▼'} ${Math.abs(mv)}</span>`:'='}</td><td>${rk[t]}º</td></tr>`}).join('')+'</tbody></table></div>'}
+  return h+'<span class="stamp" translate="no"></span>'}
+function gMatches(G){const mds=[...new Set(FIX.map(f=>f.md))],md=GMD||curMd();
+  const dec=G.dec?Object.entries(G.dec).filter(([i])=>FIX[i].md===md).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i])=>+i):[];
+  const ix=FIX.map((f,i)=>i).filter(i=>FIX[i].md===md),rk=i=>{const s=st(i);return s&&s.st==='live'?0:s&&s.st==='ft'?2:1};
+  ix.sort((a,b)=>rk(a)-rk(b)||(FIX[a].dt||'').localeCompare(FIX[b].dt||'')||a-b);
+  const cards=ix.map(i=>{const f=FIX[i],s=st(i),j=G.pend.indexOf(i),state=s?s.st:'pend';
+    const det=s&&s.det?(s.det==='HT'?'Descanso':s.det):((s&&s.min!=null?s.min:'')+'′');
+    const pill=state==='live'?`<span class="pill live">${esc(det)}</span>`:state==='ft'?'<span class="pill ft">Final</span>':'<span class="pill">Por jugar</span>';
+    const xg=j>=0&&G.xg?G.xg[j]:null;
+    const side=(t,k)=>`<div class="gteam">${tlink(t,'')}${xg?`<span class="gxg" title="Goles esperados al final">${fx(xg[k])}</span>`:''}${state==='pend'?'':`<b>${k?s.ag:s.hg}</b>`}</div>`;
+    let body='';if(j>=0){const p=G.p[j],nmk=[nm(f.h),'X',nm(f.a)];
+      body=`<div class="bar3" aria-label="Probabilidad 1X2">${p.map((v,k)=>`<i class="b${'1x2'[k]}" style="flex:${Math.max(v,.001).toFixed(4)}">${v>=.1?(v>=.3?'<span class="bn">'+nmk[k]+'</span>':'')+'<span class="bp">'+pc(v)+'</span>':''}</i>`).join('')}</div>
+      ${G.ms&&G.ms[j]?`<div class="gnote">Marcador más probable <b>${(()=>{let b=null,bo=-1;for(let o=0;o<3;o++){const q=G.ms[j][o];if(q&&p[o]>bo){bo=p[o];b=q}}return b?b.join('-'):'–'})()}</b></div>`:''}`}
+    return`<article class="card gcard${state==='live'?' live':''}"><div class="chd">${pill}<span>${esc(f.dt||'Jornada '+f.md)}</span><span class="grow"></span>${dec.includes(i)?'<span class="gdec" title="De los que más mueven el top 8 y el top 24 de todos">Decisivo</span>':''}</div>
+      <div class="gm">${side(f.h,0)}${side(f.a,1)}</div>${body}</article>`}).join('');
+  return`<div class="top"><div><h2>Jornada ${md}</h2><p class="note">Probabilidad de victoria local, empate y victoria visitante${G.xg?'; junto a cada equipo, sus goles esperados al final del partido':''}.${G.dec?' «Decisivo»: de los partidos que más mueven las opciones de todos.':''}</p></div>
+    <div class="tabs" role="group" aria-label="Jornadas">${mds.map(k=>`<button data-gmd="${k}" aria-pressed="${k===md}">J${k}</button>`).join('')}</div></div><div class="cards gcards">${cards}</div>`}
+function gFinal(){if(!EPSK)return'';const K=EPSK.k,o=[...Array(36).keys()].filter(t=>K[TEAMS[t][0]]).sort((x,y)=>(K[TEAMS[y][0]][4]-K[TEAMS[x][0]][4])||(K[TEAMS[y][0]][0]-K[TEAMS[x][0]][0]));
+  const row=t=>{const r=K[TEAMS[t][0]];return`<tr><td class="t">${tlink(t)}</td>${r.map((v,k)=>`<td${k===4?' class="p8"':''}>${k===4?'<b>'+pcg(v)+'</b>':pcg(v)}</td>`).join('')}</tr>`};
+  const hd='<thead><tr><th class="t">Equipo</th><th>Octavos</th><th>Cuartos</th><th>Semis</th><th>Final</th><th>Campeón</th></tr></thead>';
+  return`<div class="gfin"><div><h2>Camino a la final</h2><p class="note">Probabilidad de llegar a cada ronda: fase liga, playoff y cuadro de la UEFA, con ida y vuelta, prórroga y penaltis. Simulado en el servidor ${ago(EPSK.ts)}.</p></div>
+    <div class="scroll"><table class="gtab">${hd}<tbody>${o.slice(0,16).map(row).join('')}</tbody></table>
+    ${o.length>16?`<details class="more"><summary>Ver los otros ${o.length-16}</summary><table class="gtab">${hd}<tbody>${o.slice(16).map(row).join('')}</tbody></table></details>`:''}</div></div>`}
+function gTeams(){return`<h2>Mira un equipo en detalle</h2><p class="note">Elige cualquier equipo y verás qué resultados le convienen, sus escenarios, los rivales posibles y la calculadora.</p>
+  <div class="pkg">${[...TEAMS.keys()].sort((a,b)=>TEAMS[a][1].localeCompare(TEAMS[b][1],'es')).map(t=>`<a href="#${COMP}/${SLUG(TEAMS[t][1])}">${crest(t)}<span>${nm(t)}</span></a>`).join('')}</div>`}
+function genShow(G){GD=G;const y=scrollY;
+  $('genv').innerHTML=gHero(G)+`<section class="band" id="gtabla"><div class="wrap">${gTable(G)}</div></section><section class="band" id="gjornada" style="padding-top:0"><div class="wrap">${gMatches(G)}</div></section>`+
+    (EPSK?`<section class="band" id="gfinal" style="padding-top:0"><div class="wrap">${gFinal()}</div></section>`:'')+`<section class="band" id="gequipos" style="padding-top:0"><div class="wrap gteams">${gTeams()}</div></section>`;
+  document.querySelector('.nav').innerHTML='<a href="#gtabla">Clasificación esperada</a><a href="#gjornada">Jornada</a>'+(EPSK?'<a href="#gfinal">Camino a la final</a>':'')+'<a href="#gequipos">Equipos</a>';
+  stampAll();scrollTo({top:y})}
+async function genCompute(){
+  if(busy){again=true;return}busy=true;
+  try{if(WEB){await preLoad();await epsKo()}
+    if(preOK()){let ok=true;try{genShow(genFromPre(PRE))}catch(e){console.error(e);ok=false;PRE=null}if(ok){busy=false;if(again){again=false;genCompute()}return}}
+    const g=$('gstat');if(g)g.textContent='Simulando…';
+    const Rr=await run(+S.prm.n,null,null,{stop:()=>again});if(Rr){LASTR=Rr;genShow(genData(Rr))}}
+  catch(e){console.error(e);$('genv').insertAdjacentHTML('afterbegin',`<p class="note band">Error al simular: ${esc(e.message)}</p>`)}
+  busy=false;if(again){again=false;genCompute()}}
+if(GEN){
+  $('genv').addEventListener('click',e=>{const b=e.target.closest('button[data-gv],button[data-gmd]');if(!b||!GD)return;if(b.dataset.gv)GVIEW=b.dataset.gv;if(b.dataset.gmd)GMD=+b.dataset.gmd;genShow(GD)});
+}
 async function init(){
   await CRESTP;let st0=null;try{st0=migrate(JSON.parse(localStorage.getItem(LS)||'null'))||migrate(JSON.parse(localStorage.getItem(LS_OLD)||'null'))}catch(e){}
   if(API){try{const sv=migrate(await getJ('/api/state'));if(sv)st0=sv}catch(e){}}
@@ -1245,6 +1395,7 @@ async function init(){
   ME=(TEAMQ&&COMP===PAGE?IDX[TEAMQ]:undefined)??IDX[me0]??(CD.def==='LIDER'?lider():IDX[CD.def])??0;texts();
   if(TEAMQ&&COMP===PAGE&&IDX[TEAMQ]!=null)try{sessionStorage.setItem('sim-me-'+COMP,TEAMQ)}catch(e){}
   bindAll();feedChips();
+  if(GEN){document.body.classList.add('genmode');document.title=CD.name+' · clasificación esperada y probabilidades';$('brandcr').style.display='none';$('brandtx').textContent='Elegir un equipo';$('brand').title='Elegir un equipo';{const r=document.documentElement.style;r.setProperty('--tc','#0a7a46');r.setProperty('--tc2','#fff')}}
   if(WEB)await WF.ready.catch(()=>{});
   if(API){try{FEED=await getJ('/api/feed');CFG=await getJ('/api/config');lastSig=feedSig()}catch(e){}}
   feedChips();tabs();fixtures();crender();if(ROBOT){window.__ROBOT_READY=true;return}compute();
@@ -1349,6 +1500,7 @@ function epsShow(P){const E={},nn=x=>x==null?NaN:x;for(const c of CK){E[c]=APP(c
   epsHist(R,sigs());LASTR=R;draw(R);chips()}
 function epsDump(R){const r5=x=>Math.round(x*1e5)/1e5;return{v:1,sig:sigs().full,ts:FEED&&FEED.robot?FEED.robot.ts:null,N:R.N,secs:Math.round(R.secs*10)/10,liveN:R.liveN,
   stA:R.stA.map(x=>({k:x.k,base:x.base,now:x.now,mean:r5(x.mean),q10:x.q10,q50:x.q50,q90:x.q90,top:r5(x.top),first:r5(x.first),rk:x.rk.map(r5),alive:x.alive,nr:x.nr})),
+  ko:R.ko?Object.fromEntries(Object.entries(R.ko).map(([c,o])=>[c,Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.map(r5)]))])):null,
   pair:[...R.pair.entries()],clubs:R.clubs.map(c=>({ai:c.ai,ck:c.ck,code:c.code,name:c.name,comp:c.comp,now:c.now,exp:r5(c.exp),reach:c.reach.map(r5)})),
   per:A.map((a,K)=>{const q=perPais(R,K);return{ahead:q.ahead.map(r5),c50:q.c50,cards:q.cards.map(w=>({c:w.c,fi:w.fi,n:w.n,y:w.y.map(r5),p:w.p.map(r5),b:w.b,z:w.z,sw:r5(w.sw),sig:w.sig}))}})}}
 if(ROBOT)window.__ROBOT_eps=async()=>{await compute();return epsDump(LASTR)};
@@ -1357,7 +1509,7 @@ async function compute(){
   if(WEB&&!ROBOT){await epsLoad();if(epsOK()){let ok=true;try{epsShow(PRE)}catch(e){console.error(e);ok=false;PRE=null}if(ok){busy=false;if(again){again=false;compute()}return}}}
   const t0=performance.now(),N=+ES.n||100000;
   try{
-    const sg=sigs(),base=new Float64Array(nA),tot=new Float64Array(N*nA),win=[],clubs=[],alive=new Int32Array(nA);let liveN=0;
+    const KO={},sg=sigs(),base=new Float64Array(nA),tot=new Float64Array(N*nA),win=[],clubs=[],alive=new Int32Array(nA);let liveN=0;
     A.forEach((a,k)=>base[k]=a.pre);
     for(const[k,c]of CK.entries()){
       const E=APP(c,{S,FEED}),{CD,TEAMS,FIX,st}=E,kind=CD.kind||c,SO=(k+1)*1000003,lab=CD.short;CALC[lab]=E.calcN();
@@ -1369,6 +1521,7 @@ async function compute(){
       Rr.pend.forEach((i,j)=>{if(FIX[i].md!==md)return;const o=new Int8Array(N);for(let s=0;s<N;s++)o[s]=Rr.out[s*Rr.m+j];win.push({CD,TEAMS,f:FIX[i],o,v:st(i),ai:[ai[FIX[i].h],ai[FIX[i].a]],c,fi:i})});
       const K=await ko(E,Rr,kind,SO,f=>stat(`${lab}: eliminatorias ${Math.round(f*100)} %`));
       for(let s=0;s<N;s++){const o=s*nA,q=s*36;for(let t=0;t<36;t++){const a=ai[t];if(a>=0)tot[o+a]+=K.add[q+t]}}
+      KO[c]={};TEAMS.forEach((t,j)=>KO[c][t[0]]=[0,1,2,3,4].map(x=>K.reach[j*5+x]));
       TEAMS.forEach((t,j)=>{if(ai[j]<0)return;const pre=EPSD.clubpre[t[0]]||0;clubs.push({ai:ai[j],ck:c,src:crestURL(CD.dir||'',t[0]),code:t[0],name:t[1],comp:lab,now:cur[j]+pre,exp:cur[j]+pre+K.mean[j],reach:[0,1,2,3,4].map(x=>K.reach[j*5+x])})});
     }
     stat('Sumando países…');await new Promise(z=>setTimeout(z));
@@ -1385,7 +1538,7 @@ async function compute(){
     const col=new Float32Array(N),stA=A.map((a,k)=>{let m=0;for(let s=0;s<N;s++){col[s]=coef[s*nA+k];m+=col[s]}const[q10,q50,q90]=qs(col,[.1,.5,.9]);
       return{k,a,base:base[k],now:Math.floor(base[k]/a.n*1000+1e-7)/1000,mean:m/N,q10,q50,q90,top:top[k]/N,first:first[k]/N,rk:Array.from(rk.subarray(k*nA,k*nA+nA)).map(x=>x/N),alive:alive[k]}});
     const nowRank=[...stA].sort((x,y)=>y.now-x.now);nowRank.forEach((x,q)=>x.nr=q+1);
-    const R={N,stA,RK,V2,V3,I01,pair,clubs:clubs.sort((x,y)=>y.exp-x.exp),win,liveN,secs:(performance.now()-t0)/1000,per:{}};
+    const R={N,ko:KO,stA,RK,V2,V3,I01,pair,clubs:clubs.sort((x,y)=>y.exp-x.exp),win,liveN,secs:(performance.now()-t0)/1000,per:{}};
     // historial: cambio frente a la última vez que cambió algún resultado (todos los países)
     if(!ROBOT)epsHist(R,sg);
     LASTR=R;draw(R);chips()}
@@ -1533,7 +1686,7 @@ body.gt-eps .gt-link{display:none}
 (function(){
 const KEY='sim-guia-v1';
 const STEPS=[
-  {el:()=>document.getElementById('brand'),t:'Elige equipo',p:'Pulsa aquí para elegir cualquier equipo de la competición. Toda la página se recalcula para él. Al entrar sale el líder de la tabla.'},
+  {el:()=>document.getElementById('brand'),t:'Elige equipo',p:'Pulsa aquí para elegir cualquier equipo de la competición. Toda la página se recalcula para él. En la pestaña de cada competición tienes la vista general, sin equipo.'},
   {el:()=>document.getElementById('comps'),t:'Tres competiciones y la plaza extra',p:'Cambia entre Champions, Europa League y Conference. En «Plazas extra», qué países pueden ganar una plaza más de Champions por el coeficiente y qué resultados le convienen a cada uno.'},
   {el:()=>document.querySelector('.hero .panel')||document.querySelector('.hero'),t:'Sus probabilidades',p:'Top 8 es pasar directo a octavos, top 16 ser cabeza de serie en el playoff y top 24 seguir en Europa. Salen de jugar el resto de la fase liga 100.000 veces con los resultados reales y las cuotas.'},
   {sec:'jornada',t:'La jornada',p:'Sus partidos y los que más le afectan. Los colores dicen si cada resultado le sube (verde) o le baja (rojo) las opciones; en oro, el que más le conviene. Marcadores y minuto se actualizan solos en directo.'},
@@ -1574,7 +1727,7 @@ function show(k){
 function end(){[hole,pop,block].forEach(e=>e&&e.remove());hole=pop=block=null;removeEventListener('resize',place);removeEventListener('scroll',place);removeEventListener('keydown',key);scrollTo({top:0,behavior:'smooth'})}
 function key(e){if(e.key==='Escape')end();else if(e.key==='ArrowRight'&&i<STEPS.length-1)show(i+1);else if(e.key==='ArrowLeft'&&i)show(i-1)}
 function start(){
-  if(pop||!document.getElementById('jornada')||!vis(document.getElementById('brand')))return;
+  if(pop||document.body.classList.contains('genmode')||!document.getElementById('jornada')||!vis(document.getElementById('brand')))return;
   try{localStorage.setItem(KEY,'1')}catch(e){}
   block=document.createElement('div');block.className='gt-block';
   hole=document.createElement('div');hole.className='gt-hole';
