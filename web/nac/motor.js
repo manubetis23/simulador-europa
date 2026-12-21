@@ -305,3 +305,23 @@ export function ownElo(teams, games, base = { 1: 1700, 2: 1520, 3: 1380 }, hfa =
   for (const k in r) r[k] = b0[k] + .7 * (r[k] - b0[k]);
   return r;
 }
+
+// ---------- Elo corregido por el mercado (como en la web de Europa)
+// Cada partido con cuotas da una diferencia de Elo «del mercado». Se busca el Elo que mejor cuadra a la vez con el Elo base
+// (desviación sdElo) y con esas diferencias (desviación sdMkt): ajuste bayesiano, el mercado pesa más cuanto más dudoso es el Elo.
+export function marketElo(elo, games, { hfa = 60, sdElo = 60, sdMkt = 40 } = {}) {
+  const r = { ...elo }, gs = games.filter(g => g.p && r[g.h] != null && r[g.a] != null).map(g => {
+    const e = Math.min(.97, Math.max(.03, g.p[0] + g.p[1] / 2)); return { ...g, d: 400 * Math.log10(e / (1 - e)) - (g.neutral ? 0 : hfa) };
+  });
+  if (!gs.length) return { elo: r, n: 0 };
+  const we1 = 1 / sdElo ** 2, wm = 1 / sdMkt ** 2;
+  for (let it = 0; it < 200; it++) {             // Gauss-Seidel sobre el sistema lineal
+    for (const k in r) {
+      let num = we1 * elo[k], den = we1;
+      for (const g of gs) { if (g.h === k) { num += wm * (r[g.a] + g.d); den += wm; } else if (g.a === k) { num += wm * (r[g.h] - g.d); den += wm; } }
+      r[k] = num / den;
+    }
+  }
+  for (const k in r) r[k] = Math.round(r[k]);
+  return { elo: r, n: gs.length };
+}

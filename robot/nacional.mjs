@@ -2,7 +2,7 @@
 // Lee ESPN (calendario, resultados, directo y cuotas de DraftKings) y ClubElo (Elo de cada equipo),
 // simula con web/nac/motor.js (el mismo código que usa la web) y devuelve datos/nac-laliga.json y datos/nac-copa.json.
 import crypto from 'node:crypto';
-import { simLeague, simCup, likelyTable, schedule, matchProbs, decisive, devig, ownElo, tableNow, DEF_PRM } from '../web/nac/motor.js';
+import { simLeague, simCup, likelyTable, schedule, matchProbs, decisive, devig, ownElo, tableNow, marketElo, DEF_PRM } from '../web/nac/motor.js';
 
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const ESPN2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
@@ -159,15 +159,21 @@ export async function runNacional({ prev = {}, pEps = null, N = 20000, force = f
     for (const id of all.keys()) elo[id] = Math.round(own[id] ?? 1380);
   }
   if (eloMiss.length) log('Sin Elo en ClubElo (uso la base de su categoría): ' + eloMiss.join(', '));
+  // corrección por el mercado: cuotas de los partidos pendientes de liga y copa
+  const mkt = ld.evs.filter(v => v.st === 'pre' && v.odds).map(v => ({ h: v.h, a: v.a, p: v.odds.p }));
+  rounds.forEach(rd => rd.ties.forEach(t => t.legs.forEach(e => { if (e.st === 'pre' && e.odds) mkt.push({ h: e.h, a: e.a, p: e.odds.p, neutral: rd.neutral }); })));
+  const elo0 = { ...elo }, M = marketElo(elo0, mkt), eloMkt = M.n;
+  Object.assign(elo, M.elo);
+  if (eloMkt) log(`Elo corregido con las cuotas de ${eloMkt} partidos`);
 
   // ---- Copa
-  const cTeams = [...cupTeams.values()].map(t => ({ code: t.id, name: es(t.name), elo: elo[t.id], tier: tier(t.id), logo: t.logo }));
+  const cTeams = [...cupTeams.values()].map(t => ({ code: t.id, name: es(t.name), elo: elo[t.id], elo0: elo0[t.id], tier: tier(t.id), logo: t.logo }));
   const Cin = { teams: cTeams, rounds: rounds.map(rd => ({ ...rd, ties: rd.ties.map(t => ({ h: t.h, a: t.a, winner: t.winner || null, legs: t.legs.map(e => ({ st: e.st, hg: e.hg, ag: e.ag, min: e.min, pen: e.pen, date: e.date, odds: e.odds && e.odds.p })) })) })) };
-  const cSig = sha({ Cin, eloSrc });
+  const cSig = sha({ Cin, eloSrc, eloMkt });
   let copa = prev.copa;
   if (cTeams.length && (force || !copa || copa.sig !== cSig)) {
     const S = simCup(Cin, { N: N * 2 });
-    copa = { v: 1, sig: cSig, ts: new Date(now).toISOString(), name: C.name, eloSrc, eloDate, N: S.N, teams: cTeams.map((t, i) => ({ ...t, reach: S.teams[i].reach.map(r4) })),
+    copa = { v: 1, sig: cSig, ts: new Date(now).toISOString(), name: C.name, eloSrc, eloDate, eloMkt, N: S.N, teams: cTeams.map((t, i) => ({ ...t, reach: S.teams[i].reach.map(r4) })),
       rounds: rounds.map(rd => ({ name: rd.name, legs: rd.legs, neutral: rd.neutral, ties: rd.ties.map(t => ({ h: t.h, a: t.a, winner: t.winner || null, ph: r4((S.ties.find(x => x.h === t.h && x.a === t.a) || { ph: t.winner ? +(t.winner === t.h) : NaN }).ph),
         legs: t.legs.map(e => ({ id: e.id, date: e.date, st: e.st, hg: e.hg, ag: e.ag, min: e.min, pen: e.pen, note: e.note, odds: e.odds })) })) })),
       r1: S.r1, champ: Object.fromEntries(Object.entries(S.champ).map(([k, v]) => [k, r4(v)])) };
@@ -176,7 +182,7 @@ export async function runNacional({ prev = {}, pEps = null, N = 20000, force = f
   out.copa = copa;
 
   // ---- LaLiga
-  const teams = ld.st.map(t => ({ code: t.id, name: es(t.name), short: t.short, abbr: t.abbr, logo: t.logo, elo: elo[t.id] }));
+  const teams = ld.st.map(t => ({ code: t.id, name: es(t.name), short: t.short, abbr: t.abbr, logo: t.logo, elo: elo[t.id], elo0: elo0[t.id] }));
   const fixtures = ld.evs.filter(v => teams.some(t => t.code === v.h) && teams.some(t => t.code === v.a))
     .map(v => ({ id: v.id, date: v.date, h: v.h, a: v.a, st: v.st, hg: v.hg, ag: v.ag, min: v.min, odds: v.odds && v.st !== 'post' ? v.odds.p : null, dec: v.odds && v.st !== 'post' ? v.odds.dec : null }))
     .sort((x, y) => x.date.localeCompare(y.date));
@@ -194,7 +200,7 @@ export async function runNacional({ prev = {}, pEps = null, N = 20000, force = f
     const day = madridDay(now), hist = ((lg && lg.hist) || []).filter(h => h.d !== day);
     hist.push({ d: day, t: Object.fromEntries(S.teams.map(t => [t.code, [r4(t.champ), r4(t.ucl), r4(t.eur), r4(t.rel), Math.round(t.xp * 10) / 10]])) });
     while (hist.length > 400) hist.shift();
-    lg = { v: 1, sig: lSig, ts: new Date(now).toISOString(), name: L.name, rules: L.rules, eloSrc, eloDate, N: S.N, secs: (Date.now() - t0) / 1000, live, pEps: extra.pEps,
+    lg = { v: 1, sig: lSig, ts: new Date(now).toISOString(), name: L.name, rules: L.rules, eloSrc, eloDate, eloMkt, N: S.N, secs: (Date.now() - t0) / 1000, live, pEps: extra.pEps,
       cup: cupP ? Object.fromEntries(Object.entries(cupP).filter(([k]) => teams.some(t => t.code === k))) : null,
       teams: teams.map((t, i) => { const s = S.teams[i], c = sc[i]; return { ...t, xp: Math.round(s.xp * 10) / 10, xgd: Math.round(s.xgd * 10) / 10, pos: s.pos.map(r4), best: s.best,
         champ: r4(s.champ), ucl: r4(s.ucl), uel: r4(s.uel), uecl: r4(s.uecl), eur: r4(s.eur), rel: r4(s.rel), left: c.left, opp: Math.round(c.opp), xpLeft: Math.round(c.xpLeft * 10) / 10 }; }),
