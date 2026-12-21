@@ -9,7 +9,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runNacional } from './nacional.mjs';
+import { runNacional, LEAGUES } from './nacional.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HTML_FILE = process.env.LOCAL_HTML || path.join(ROOT, 'web', 'index.html');
@@ -173,14 +173,13 @@ async function nacional(epsOut) {
   if (nacT && Date.now() - nacT < gap && !FORCE) return;
   nacT = Date.now();
   try {
-    if (!nacPrev) nacPrev = { laliga: await getData('nac-laliga.json'), copa: await getData('nac-copa.json') };
-    let pEps = null;
-    const eps = epsOut || await getData('sim-eps.json');
-    const es = eps && eps.stA && eps.stA.find(x => x.k === 'ESP'); if (es && es.top != null) pEps = es.top;
+    if (!nacPrev) { nacPrev = {}; for (const k of [...Object.keys(LEAGUES), 'copa']) nacPrev[k] = await getData(`nac-${k}.json`); }
+    const eps = epsOut || await getData('sim-eps.json'), pEps = {};
+    for (const x of (eps && eps.stA) || []) if (x.top != null) pEps[x.k] = x.top;
     const o = await runNacional({ prev: nacPrev, pEps, force: FORCE, log });
-    for (const k of ['laliga', 'copa']) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
+    for (const k of Object.keys(o)) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
     nacPrev = o;
-    nacLive = !!(o.laliga && o.laliga.live) || !!(o.copa && o.copa.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
+    nacLive = Object.keys(LEAGUES).some(k => o[k] && o[k].live) || !!(o.copa && o.copa.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
   } catch (e) { console.log('::warning::Ligas nacionales: ' + e.message); }
 }
 

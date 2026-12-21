@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LaLiga y Copa del Rey · Simulador Europa</title>
-<meta name="description" content="Probabilidades de LaLiga y la Copa del Rey en directo: campeón, Champions, Europa, descenso y cada eliminatoria, con Elo y cuotas.">
+<title>Ligas y Copa del Rey · Simulador Europa</title>
+<meta name="description" content="Probabilidades de LaLiga, Premier, Serie A, Bundesliga, Ligue 1 y la Copa del Rey en directo: campeón, Champions, Europa, descenso y cada eliminatoria, con Elo y cuotas.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0a7a46">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simulador Europa">
-<meta property="og:title" content="LaLiga y Copa del Rey: probabilidades en directo">
-<meta property="og:description" content="Campeón, Champions, Europa y descenso de LaLiga, y quién gana la Copa del Rey, con Elo y cuotas.">
+<meta property="og:title" content="LaLiga, Premier, Serie A, Bundesliga, Ligue 1 y Copa del Rey: probabilidades en directo">
+<meta property="og:description" content="Campeón, Champions, Europa y descenso de las grandes ligas, y quién gana la Copa del Rey, con Elo y cuotas.">
 <meta property="og:image" content="https://www.simuladoreuropa.com/og.png?v=2">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
@@ -20,7 +20,7 @@
 <style>
 /* Ligas y copas nacionales: mismo sistema visual que la web de Europa (verde campo, oro para lo bueno, coral para lo malo) */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1611);--ink:light-dark(#0f2219,#e5efe9);--mut:light-dark(#53665c,#a0b4a9);--line:light-dark(#dbe5df,#24342b);--card:light-dark(#f1f6f2,#13211a);--g:light-dark(#0a7a46,#3ccf82);--tc:#0a7a46;--tc2:#fff;--hero:light-dark(var(--tc),color-mix(in srgb,var(--tc) 60%,#000));--gold:#e8b923;--red:light-dark(#c8432e,#f07a64);
-  --z-ucl:light-dark(#0a7a46,#3ccf82);--z-uel:light-dark(#d68a00,#f0b440);--z-uecl:light-dark(#3f8fd0,#7cb8ea);--z-rel:var(--red)}
+  --z-ucl:light-dark(#0a7a46,#3ccf82);--z-uel:light-dark(#d68a00,#f0b440);--z-uecl:light-dark(#3f8fd0,#7cb8ea);--z-rel:var(--red);--z-po:light-dark(#e0937f,#a8543f)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -62,6 +62,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 @keyframes blink{50%{opacity:.3}}
 .hero select{background:rgba(0,0,0,.2);border-color:rgba(255,255,255,.35);color:#fff;min-height:38px}
 .hero select option{color:#000}
+.ltabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.ltabs a{color:#fff;text-decoration:none;font-weight:600;font-size:15px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.18)}.ltabs a[aria-current=page]{background:#fff;color:var(--hero)}
 .panel{background:rgba(0,0,0,.26);border-radius:16px;padding:clamp(16px,2.4vw,26px);margin-top:22px}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 24px}
 .f1{border-left:3px solid rgba(255,255,255,.35);padding-left:14px;container-type:inline-size}
@@ -88,7 +89,7 @@ td.pos i{display:inline-block;width:4px;height:18px;border-radius:2px;vertical-a
 td.pc{position:relative}
 td.pc span{position:relative}
 td.pc::before{content:"";position:absolute;inset:4px 4px 4px auto;width:calc(var(--v,0)*(100% - 8px));border-radius:4px;background:var(--zc,var(--g));opacity:.18}
-.strip{display:grid;grid-template-columns:repeat(20,1fr);gap:1px;width:160px;height:18px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1px;width:160px;height:18px}
 .strip i{display:block;background:var(--zc);opacity:var(--o)}
 @media(max-width:760px){.hm{display:none}table{font-size:14px}td,th{padding:6px 5px}.strip{width:100px}}
 @media(max-width:480px){.hs{display:none}td.tm .cr{width:20px;height:20px}}
@@ -120,10 +121,10 @@ td.pc::before{content:"";position:absolute;inset:4px 4px 4px auto;width:calc(var
 .dec .card b.big{font-size:34px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.pbars{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;align-items:end;height:150px;margin-top:6px}
+.pbars{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;align-items:end;height:150px;margin-top:6px}
 .pbars div{background:var(--zc);border-radius:3px 3px 0 0;min-height:1px;position:relative}
 .pbars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:11px;color:#fff;white-space:nowrap}
-.pax{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;font-size:11px;color:rgba(255,255,255,.8);text-align:center;margin-top:3px}
+.pax{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;font-size:11px;color:rgba(255,255,255,.8);text-align:center;margin-top:3px}
 .conv td{white-space:normal}
 .conv .o{display:inline-block;min-width:4.6em;padding:2px 6px;border-radius:6px;text-align:center}
 .conv .o.best{background:color-mix(in srgb,var(--gold) 35%,var(--bg));font-weight:700}
@@ -152,7 +153,7 @@ footer{font-size:14px;color:var(--mut)}
 <div class="topbar"><div class="wrap">
   <a class="brand" href="/"><img src="/favicon.png" alt="">Simulador Europa</a>
   <nav class="comps" id="comps" aria-label="Competición">
-    <a href="/#ucl">Champions</a><a href="/#uel">Europa League</a><a href="/#uecl">Conference</a><a href="/#eps">Plazas extra</a><a href="#laliga" data-v="laliga">LaLiga</a><a href="#copa" data-v="copa">Copa del Rey</a>
+    <a href="/#ucl">Champions</a><a href="/#uel">Europa League</a><a href="/#uecl">Conference</a><a href="/#eps">Plazas extra</a><a href="#laliga" data-v="laliga">Ligas</a><a href="#copa" data-v="copa">Copa del Rey</a>
   </nav>
   <span class="dot" id="dot" title="Estado de los datos"></span>
   <nav class="nav view laliga"><a href="#l-tabla">Clasificación</a><a href="#l-jornada">Partidos</a><a href="#l-decisivos">Decisivos</a><a href="#l-puntos">Puntos necesarios</a><a href="#l-probable">Resultado más probable</a><a href="#l-calendario">Calendario</a><a href="#l-evolucion">Evolución</a><a href="#l-modelo">Modelo</a></nav>
@@ -165,6 +166,7 @@ footer{font-size:14px;color:var(--mut)}
   <div class="head"><img class="crestbig teamonly" id="lcrest" src="" alt=""><div>
     <h1 id="lh1">LaLiga</h1>
     <p class="sub" id="lsub">Cada resultado y cada cuota vuelven a jugar el resto de la temporada miles de veces: quién gana la liga, quién va a Europa y quién baja.</p>
+    <nav class="ltabs" id="ltabs" aria-label="Liga"></nav>
     <div class="feed"><span class="chip off" id="lchip"><i></i>Cargando…</span>
       <label class="row">Elige un equipo <select id="lpick" aria-label="Elige un equipo"><option value="">Todos</option></select></label></div>
   </div></div>
@@ -183,7 +185,7 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec" id="l-tabla"><div class="wrap">
   <div class="top"><h2>Clasificación prevista</h2><span class="note" id="lmeta"></span></div>
   <div class="scroll"><table id="ltab"></table></div>
-  <div class="legend"><span><i style="background:var(--z-ucl)"></i>Champions</span><span><i style="background:var(--z-uel)"></i>Europa League</span><span><i style="background:var(--z-uecl)"></i>Conference</span><span><i style="background:var(--z-rel)"></i>Descenso</span><span>Franja: probabilidad de cada puesto, del 1.º al 20.º</span></div>
+  <div class="legend"><span><i style="background:var(--z-ucl)"></i>Champions</span><span><i style="background:var(--z-uel)"></i>Europa League</span><span><i style="background:var(--z-uecl)"></i>Conference</span><span id="lgpo" hidden><i style="background:var(--z-po)"></i>Promoción</span><span><i style="background:var(--z-rel)"></i>Descenso</span><span>Franja: probabilidad de cada puesto, del 1.º al 20.º</span></div>
   <p class="note" id="lnote"></p>
 </div></section>
 
@@ -204,9 +206,9 @@ footer{font-size:14px;color:var(--mut)}
   <h2>Puntos que harán falta</h2>
   <div class="grid2" style="margin-top:12px">
     <div><h3>Para la Champions (4.º)</h3><div class="thr" id="lthr1"></div></div>
-    <div><h3>Para salvarse (17.º)</h3><div class="thr" id="lthr2"></div></div>
+    <div><h3 id="lthr2h">Para salvarse</h3><div class="thr" id="lthr2"></div></div>
   </div>
-  <p class="note">Probabilidad de acabar en ese puesto o mejor con cada cifra de puntos al final, según los puntos que suele hacer el 4.º y el 18.º en las simulaciones.</p>
+  <p class="note">Probabilidad de acabar en ese puesto o mejor con cada cifra de puntos al final, según los puntos que suele hacer en las simulaciones el equipo que se queda justo por debajo.</p>
 </div></section>
 
 <section class="band sec genonly" id="l-probable"><div class="wrap">
@@ -233,8 +235,8 @@ footer{font-size:14px;color:var(--mut)}
     <li>Fuerza de cada equipo: Elo de <a href="http://clubelo.com/">ClubElo</a>, actualizado cada día; si ClubElo no responde, un Elo propio calculado con los resultados de esta temporada.</li>
     <li>Cuotas: los partidos con cuotas de DraftKings (vía ESPN) se juegan con la probabilidad del mercado, y esas cuotas corrigen el Elo de todos los equipos para el resto de la temporada (ajuste bayesiano: el mercado pesa algo más que el Elo).</li>
     <li>Cada simulación juega todos los partidos que faltan con goles de Poisson, añade incertidumbre al Elo y lo actualiza con cada resultado simulado.</li>
-    <li>Desempates de LaLiga: puntos, enfrentamiento directo (puntos y diferencia de goles entre los empatados) y después diferencia de goles general.</li>
-    <li>Plazas europeas de España: 4 de Champions (5 si España gana la plaza extra por coeficiente, que sale de la página <a href="/#eps">Plazas extra</a>), una de Europa League para el 5.º y otra para el campeón de Copa, y una de Conference. Si el campeón de Copa ya va a Europa por la liga, su plaza pasa al siguiente de la tabla.</li>
+    <li id="lmodtb"></li>
+    <li id="lmodeu"></li>
   </ul>
 </div></section>
 </div>
@@ -269,7 +271,7 @@ footer{font-size:14px;color:var(--mut)}
 </div>
 
 <footer class="band" style="padding-top:0"><div class="wrap">
-  Calendario, resultados, directo y cuotas de DraftKings: ESPN. Elo: <a href="http://clubelo.com/">ClubElo</a>. Escudos: ESPN; las marcas pertenecen a sus clubes. Página no oficial, sin relación con LaLiga ni la RFEF.
+  Calendario, resultados, directo y cuotas de DraftKings: ESPN. Elo: <a href="http://clubelo.com/">ClubElo</a>. Escudos: ESPN; las marcas pertenecen a sus clubes. Página no oficial, sin relación con las ligas ni las federaciones.
   · <a href="https://ko-fi.com/simuladoreuropa" rel="noopener" target="_blank">Apoyar el proyecto</a>
 </div></footer>
 
@@ -284,44 +286,48 @@ const SLUG = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').to
 const fmtD = d => { const t = new Date(d); return new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(t).replace(',', ''); };
 const fmtTs = d => new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(d));
 const crest = (t, c = '') => t && t.logo ? `<img class="cr ${c}" src="${esc(t.logo)}" alt="" loading="lazy">` : `<span class="cr ${c}"></span>`;
-const ZC = { ucl: 'var(--z-ucl)', uel: 'var(--z-uel)', uecl: 'var(--z-uecl)', rel: 'var(--z-rel)', none: 'var(--mut)' };
+const ZC = { ucl: 'var(--z-ucl)', uel: 'var(--z-uel)', uecl: 'var(--z-uecl)', rel: 'var(--z-rel)', po: 'var(--z-po)', none: 'var(--mut)' };
 
-let VIEW = 'laliga', ME = null, LG = null, CP = null, SIM = null, CALC = {}, CALCON = false, lastTs = {};
+const LGS = { laliga: ['LaLiga', 'ESP', 'espana'], premier: ['Premier League', 'ENG', 'inglaterra'], seriea: ['Serie A', 'ITA', 'italia'], bundesliga: ['Bundesliga', 'GER', 'alemania'], ligue1: ['Ligue 1', 'FRA', 'francia'] };
+const LDATA = {};
+let LKEY = 'laliga', VIEW = 'laliga', ME = null, LG = null, CP = null, SIM = null, CALC = {}, CALCON = false, lastTs = {};
 try { CALC = JSON.parse(sessionStorage.getItem('nac-calc') || '{}'); CALCON = sessionStorage.getItem('nac-calcon') === '1'; } catch (e) { }
 const saveCalc = () => { try { sessionStorage.setItem('nac-calc', JSON.stringify(CALC)); sessionStorage.setItem('nac-calcon', CALCON ? '1' : ''); } catch (e) { } };
 
 function route() {
   const [v, t] = location.hash.slice(1).split('/');
   VIEW = v === 'copa' || v.startsWith('c-') ? 'copa' : 'laliga';
+  if (LGS[v] && v !== LKEY) { LKEY = v; LG = LDATA[v] || null; SIM = null; renderLaLiga.sort = null; $('lpick').length = 1; }
   document.body.classList.toggle('v-laliga', VIEW === 'laliga'); document.body.classList.toggle('v-copa', VIEW === 'copa');
   document.querySelectorAll('#comps a[data-v]').forEach(a => { if (a.dataset.v === VIEW) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  if (v === 'laliga' && LG) { const q = t ? LG.teams.find(x => SLUG(x.name) === t || x.code === t || SLUG(x.short || '') === t) : null; ME = q ? q.code : null; }
-  document.title = (VIEW === 'copa' ? 'Copa del Rey' : (ME && LG ? LG.teams.find(x => x.code === ME).name + ' · LaLiga' : 'LaLiga')) + ' · Simulador Europa';
+  if (LGS[v] && LG) { const q = t ? LG.teams.find(x => SLUG(x.name) === t || x.code === t || SLUG(x.short || '') === t) : null; ME = q ? q.code : null; }
+  document.title = (VIEW === 'copa' ? 'Copa del Rey' : (ME && LG ? LG.teams.find(x => x.code === ME).name + ' · ' + LGS[LKEY][0] : LGS[LKEY][0])) + ' · Simulador Europa';
 }
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (/^[lc]-/.test(h)) { const el = $(h); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; } route(); render(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (/^[lc]-/.test(h)) { const el = $(h); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; } const k0 = LKEY; route(); if (VIEW === 'laliga' && (!LDATA[LKEY] || LKEY !== k0)) load(true); render(); scrollTo(0, 0); });
 document.addEventListener('click', e => { const a = e.target.closest('.nav a[href^="#"]'); if (!a) return; e.preventDefault(); const el = $(a.getAttribute('href').slice(1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
 async function getJ(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
-async function load() {
-  const base = 'datos/';
-  const [l, c] = await Promise.allSettled([getJ(base + 'nac-laliga.json?t=' + Date.now()), getJ(base + 'nac-copa.json?t=' + Date.now())]);
+let ltimer = null;
+async function load(once) {
+  const base = 'datos/', key = LKEY;
+  const [l, c] = await Promise.allSettled([getJ(base + `nac-${key}.json?t=` + Date.now()), getJ(base + 'nac-copa.json?t=' + Date.now())]);
   let ch = false;
-  if (l.status === 'fulfilled' && l.value.ts !== lastTs.l) { LG = l.value; lastTs.l = LG.ts; ch = true; }
+  if (l.status === 'fulfilled' && l.value.ts !== lastTs[key]) { LDATA[key] = l.value; lastTs[key] = l.value.ts; if (key === LKEY) { LG = l.value; ch = true; } }
   if (c.status === 'fulfilled' && c.value.ts !== lastTs.c) { CP = c.value; lastTs.c = CP.ts; ch = true; }
   if (!LG && !CP) { $('lchip').innerHTML = '<i></i>Sin datos todavía: el robot los calcula cada 15 minutos'; $('cchip').innerHTML = $('lchip').innerHTML; }
   if (ch) { route(); if (CALCON && Object.keys(CALC).length) await recompute(); else SIM = null; render(); }
   const live = (LG && LG.live) || (CP && CP.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
   $('dot').className = 'dot' + (live ? ' on' : '');
-  setTimeout(load, live ? 45e3 : 300e3);
+  clearTimeout(ltimer); ltimer = setTimeout(load, live ? 45e3 : 300e3);
 }
 
 // ---------- LaLiga
 const T = c => LG.teams.find(t => t.code === c);
 const cur = () => SIM || LG;
-function zoneOf(k, n = 20) { const r = LG.rules; if (k < r.ucl) return 'ucl'; if (k < r.ucl + r.uel) return 'uel'; if (k < r.ucl + r.uel + r.uecl) return 'uecl'; if (k >= n - r.rel) return 'rel'; return 'none'; }
+function zoneOf(k, n = LG.teams.length) { const r = LG.rules; if (k < r.ucl) return 'ucl'; if (k < r.ucl + r.uel) return 'uel'; if (k < r.ucl + r.uel + r.uecl) return 'uecl'; if (k >= n - r.rel) return 'rel'; if (r.po && k >= n - r.rel - r.po) return 'po'; return 'none'; }
 function goalOf(t) { // objetivo más en juego para el equipo: el más cercano al 50%
-  const o = [['champ', 'ganar LaLiga', 0], ['ucl', 'ir a la Champions', 1], ['eur', 'jugar en Europa', 2], ['rel', 'bajar', 3]].filter(g => t[g[0]] > .01 && t[g[0]] < .99);
-  if (!o.length) return t.rel > .5 ? ['rel', 'bajar', 3] : t.champ > .5 ? ['champ', 'ganar LaLiga', 0] : ['eur', 'jugar en Europa', 2];
+  const o = [['champ', 'ganar la liga', 0], ['ucl', 'ir a la Champions', 1], ['eur', 'jugar en Europa', 2], ['rel', 'bajar', 3]].filter(g => t[g[0]] > .01 && t[g[0]] < .99);
+  if (!o.length) return t.rel > .5 ? ['rel', 'bajar', 3] : t.champ > .5 ? ['champ', 'ganar la liga', 0] : ['eur', 'jugar en Europa', 2];
   return o.sort((a, b) => Math.abs(t[a[0]] - .5) - Math.abs(t[b[0]] - .5))[0];
 }
 function render() {
@@ -344,29 +350,36 @@ function renderLaLiga() {
   if (me) {
     $('lh1').innerHTML = NT(esc(me.name)); $('lcrest').src = me.logo || ''; const g = goalOf(me);
     $('lsub').textContent = `${posNow[me.code].pos}.º con ${posNow[me.code].pts} puntos en ${posNow[me.code].pj} partidos. Puntos esperados al final: ${fx(me.xp)}.`;
-    $('lfigs').innerHTML = [['champ', 'Gana LaLiga'], ['ucl', 'Va a la Champions'], ['eur', 'Juega en Europa'], ['rel', 'Baja a Segunda']].map(([k, lb]) => `<div class="f1"><div class="big">${pc(me[k])}</div><div class="lb">${lb}</div><div class="dl">${k === 'eur' ? `UEL ${pc(me.uel)} · UECL ${pc(me.uecl)}` : k === 'ucl' ? `Puesto más probable: ${me.best}.º` : ''}</div></div>`).join('');
+    $('lfigs').innerHTML = [['champ', 'Gana la liga'], ['ucl', 'Va a la Champions'], ['eur', 'Juega en Europa'], ['rel', 'Desciende']].map(([k, lb]) => `<div class="f1"><div class="big">${pc(me[k])}</div><div class="lb">${lb}</div><div class="dl">${k === 'eur' ? `UEL ${pc(me.uel)} · UECL ${pc(me.uecl)}` : k === 'ucl' ? `Puesto más probable: ${me.best}.º` : k === 'rel' && LG.rules.po ? `Promoción: ${pc(me.po)}` : ''}</div></div>`).join('');
     const mx = Math.max(...me.pos);
     $('lpbars').innerHTML = me.pos.map((v, k) => `<div style="height:${(v / mx * 100).toFixed(1)}%;--zc:${ZC[zoneOf(k)] === ZC.none ? 'rgba(255,255,255,.75)' : ZC[zoneOf(k)]}" title="${k + 1}.º: ${pc(v, 1)}">${v >= .08 ? `<span>${pc(v)}</span>` : ''}</div>`).join('');
     $('lpax').innerHTML = me.pos.map((_, k) => `<span>${k + 1}</span>`).join('');
     renderConv(me, g);
   } else {
-    $('lh1').textContent = 'LaLiga 2026-27';
+    $('lh1').textContent = LG.name + ' 2026-27';
     $('lsub').textContent = 'Cada resultado y cada cuota vuelven a jugar el resto de la temporada miles de veces: quién gana la liga, quién va a Europa y quién baja.';
     const by = k => [...tm].sort((a, b) => b[k] - a[k]);
     const c = by('champ'), r = by('rel'), u = by('ucl').filter(t => t.ucl < .97);
     const tag = t => `${crest(T(t.code), 's')}${NT(esc(T(t.code).name))}`;
-    $('lfigs').innerHTML = `<div class="f1"><div class="big">${pc(c[0].champ)}</div><div class="lb">${NT(esc(T(c[0].code).name))} gana LaLiga</div><div class="dl">${c[1] ? `${tag(c[1])} ${pc(c[1].champ)}` : ''}</div></div>`
+    $('lfigs').innerHTML = `<div class="f1"><div class="big">${pc(c[0].champ)}</div><div class="lb">${NT(esc(T(c[0].code).name))} campeón</div><div class="dl">${c[1] ? `${tag(c[1])} ${pc(c[1].champ)}` : ''}</div></div>`
       + `<div class="f1"><div class="big">${pc(u[0] ? u[0].ucl : NaN)}</div><div class="lb">${u[0] ? NT(esc(T(u[0].code).name)) : ''} a la Champions</div><div class="dl">${u[1] ? `${tag(u[1])} ${pc(u[1].ucl)}` : ''}</div></div>`
       + `<div class="f1"><div class="big">${pc(r[0].rel)}</div><div class="lb">${NT(esc(T(r[0].code).name))} baja</div><div class="dl">${tag(r[1])} ${pc(r[1].rel)} · ${tag(r[2])} ${pc(r[2].rel)}</div></div>`
-      + `<div class="f1"><div class="big">${pc(LG.pEps || 0)}</div><div class="lb">Plaza extra: el 5.º a la Champions</div><div class="dl"><a href="/#eps/espana">Ver la carrera por coeficiente</a></div></div>`;
+      + `<div class="f1"><div class="big">${pc(LG.pEps || 0)}</div><div class="lb">Plaza extra: el 5.º a la Champions</div><div class="dl"><a href="/#eps/${LGS[LKEY][2]}">Ver la carrera por coeficiente</a></div></div>`;
   }
   // tabla
   const cols = [['pos', 'Pos', 'l'], ['tm', 'Equipo', 'l'], ['pj', 'PJ', 'hm'], ['pts', 'Pts', ''], ['dg', 'DG', 'hm'], ['xp', 'Pts esp.', 'hs'], ['champ', 'Campeón', ''], ['ucl', 'Champions', ''], ['uel', 'Europa L.', 'hm'], ['uecl', 'Conference', 'hm'], ['rel', 'Descenso', ''], ['strip', 'Puesto final', 'hm']];
-  const key = renderLaLiga.sort || 'xp', rows = [...tm].sort((a, b) => key === 'pos' ? posNow[a.code].pos - posNow[b.code].pos : key === 'rel' ? b.rel - a.rel || a.xp - b.xp : (b[key] - a[key]) || b.xp - a.xp);
+  if (LG.rules.po) cols.splice(cols.length - 2, 0, ['po', 'Promoción', 'hm']);
+  $('lgpo').hidden = !LG.rules.po;
+  $('ltabs').innerHTML = Object.entries(LGS).map(([k, v]) => `<a href="#${k}"${k === LKEY ? ' aria-current="page"' : ''}>${v[0]}</a>`).join('');
+  const pais = { ESP: 'España', ENG: 'Inglaterra', ITA: 'Italia', GER: 'Alemania', FRA: 'Francia' }[LG.country] || '', r = LG.rules, n = LG.teams.length;
+  $('lmodtb').textContent = r.tb === 'h2h' ? `Desempates de la ${LG.name}: puntos, enfrentamiento directo (puntos y diferencia de goles entre los empatados) y después diferencia de goles general.` : `Desempates de la ${LG.name}: puntos, diferencia de goles, goles a favor y después enfrentamiento directo.`;
+  $('lmodeu').innerHTML = `Plazas europeas de ${pais} (aproximadas, según la lista de acceso de la UEFA): ${r.ucl} de Champions (${r.ucl + 1} si ${pais} gana la plaza extra por coeficiente, que sale de <a href="/#eps">Plazas extra</a>), una de Europa League para el ${r.ucl + 1}.º y otra para el campeón de copa, y una de Conference. ${LG.cup ? 'El campeón de la Copa del Rey sale de su simulación.' : 'La copa aún no se simula: se supone que la gana un equipo que ya va a Europa, así que su plaza pasa al siguiente de la tabla.'} Descienden ${r.rel}${r.po ? ` y el ${n - r.rel}.º juega la promoción` : ''}.`;
+  $('lthr2h').textContent = `Para salvarse (${n - r.rel - (r.po || 0)}.º${r.po ? ', sin promoción' : ''})`;
+  const key = renderLaLiga.sort || 'xp', rows = [...tm].sort((a, b) => key === 'pos' ? posNow[a.code].pos - posNow[b.code].pos : key === 'rel' || key === 'po' ? b[key] - a[key] || a.xp - b.xp : (b[key] - a[key]) || b.xp - a.xp);
   $('ltab').innerHTML = `<thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k === 'tm' ? ' l' : ''}" data-k="${k}"${k === key ? ' aria-sort="descending"' : ''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(t => {
     const p = posNow[t.code], zc = ZC[zoneOf(p.pos - 1)];
     const cell = (k, z) => `<td class="pc" style="--v:${t[k]};--zc:${ZC[z]}"><span>${pc(t[k])}</span></td>`;
-    return `<tr class="${t.code === ME ? 'me' : ''}"><td class="pos l"><i style="background:${zc === ZC.none ? 'transparent' : zc}"></i>${p.pos}</td><td class="tm"><a href="#laliga/${SLUG(T(t.code).name)}">${crest(T(t.code))}${NT(esc(T(t.code).name))}</a></td><td class="hm">${p.pj}</td><td><b>${p.pts}</b></td><td class="hm">${p.gf - p.ga > 0 ? '+' : ''}${p.gf - p.ga}</td><td class="hs">${fx(t.xp)}</td>${cell('champ', 'ucl')}${cell('ucl', 'ucl')}<td class="pc hm" style="--v:${t.uel};--zc:${ZC.uel}"><span>${pc(t.uel)}</span></td><td class="pc hm" style="--v:${t.uecl};--zc:${ZC.uecl}"><span>${pc(t.uecl)}</span></td>${cell('rel', 'rel')}<td class="hm"><div class="strip">${t.pos.map((v, k) => `<i style="--zc:${ZC[zoneOf(k)] === ZC.none ? 'var(--ink)' : ZC[zoneOf(k)]};--o:${Math.min(1, v * 2.5).toFixed(2)}" title="${k + 1}.º ${pc(v, 1)}"></i>`).join('')}</div></td></tr>`;
+    return `<tr class="${t.code === ME ? 'me' : ''}"><td class="pos l"><i style="background:${zc === ZC.none ? 'transparent' : zc}"></i>${p.pos}</td><td class="tm"><a href="#${LKEY}/${SLUG(T(t.code).name)}">${crest(T(t.code))}${NT(esc(T(t.code).name))}</a></td><td class="hm">${p.pj}</td><td><b>${p.pts}</b></td><td class="hm">${p.gf - p.ga > 0 ? '+' : ''}${p.gf - p.ga}</td><td class="hs">${fx(t.xp)}</td>${cell('champ', 'ucl')}${cell('ucl', 'ucl')}<td class="pc hm" style="--v:${t.uel};--zc:${ZC.uel}"><span>${pc(t.uel)}</span></td><td class="pc hm" style="--v:${t.uecl};--zc:${ZC.uecl}"><span>${pc(t.uecl)}</span></td>${LG.rules.po ? `<td class="pc hm" style="--v:${t.po};--zc:${ZC.po}"><span>${pc(t.po)}</span></td>` : ''}${cell('rel', 'rel')}<td class="hm"><div class="strip">${t.pos.map((v, k) => `<i style="--zc:${ZC[zoneOf(k)] === ZC.none ? 'var(--ink)' : ZC[zoneOf(k)]};--o:${Math.min(1, v * 2.5).toFixed(2)}" title="${k + 1}.º ${pc(v, 1)}"></i>`).join('')}</div></td></tr>`;
   }).join('')}</tbody>`;
   $('ltab').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === 'tm' || k === 'strip' || k === 'pj' || k === 'dg') return; renderLaLiga.sort = k === 'pts' ? 'pos' : k; renderLaLiga(); });
   $('lmeta').textContent = SIM ? 'Con tus resultados' : '';
@@ -416,7 +429,7 @@ $('lfav').onclick = async () => {
   CALCON = true; saveCalc(); await recompute(); renderLaLiga();
 };
 async function recompute() {
-  const ok = Object.entries(CALC).filter(([k, v]) => v && v.h != null && v.a != null);
+  const ids = new Set(LG.fixtures.filter(f => f.st === 'pre').map(f => f.id)), ok = Object.entries(CALC).filter(([k, v]) => ids.has(k) && v && v.h != null && v.a != null);
   if (!CALCON || !ok.length) { SIM = null; $('lcalcst').textContent = ''; return; }
   $('lcalcst').textContent = 'Calculando…'; await new Promise(r => setTimeout(r, 20));
   const fixtures = LG.fixtures.map(f => { const c = CALC[f.id]; return c && c.h != null && c.a != null && f.st === 'pre' ? { ...f, st: 'post', hg: c.h, ag: c.a } : f; });
@@ -461,7 +474,7 @@ function renderEvo() {
     + ids.map((c, j) => `<polyline fill="none" stroke="${col[j]}" stroke-width="2.5" points="${H.map((h, i) => h.t[c] ? `${x(i).toFixed(1)},${y(h.t[c][gi]).toFixed(1)}` : '').filter(Boolean).join(' ')}"/><text x="${W - 12}" y="${y((H[H.length - 1].t[c] || [0, 0, 0, 0])[gi]) - 6}" text-anchor="end" font-size="12" font-weight="600" fill="${col[j]}">${esc(T(c).name)}</text>`).join('')
     + `<text x="${pad}" y="${Hh - 6}" font-size="11" fill="var(--mut)">${esc(H[0].d)}</text><text x="${W - 10}" y="${Hh - 6}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(H[H.length - 1].d)}</text>`;
 }
-$('lpick').onchange = () => { location.hash = $('lpick').value ? 'laliga/' + $('lpick').value : 'laliga'; };
+$('lpick').onchange = () => { location.hash = $('lpick').value ? LKEY + '/' + $('lpick').value : LKEY; };
 
 // ---------- Copa
 function renderCopa() {
@@ -483,6 +496,7 @@ function renderCopa() {
 }
 
 if (!location.hash) history.replaceState(null, '', '#laliga');
+{ const v0 = location.hash.slice(1).split('/')[0]; if (LGS[v0]) LKEY = v0; }
 route(); load();
 </script>
 <script data-goatcounter="https://simulador-europa.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
