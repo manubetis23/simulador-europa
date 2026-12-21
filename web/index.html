@@ -74,7 +74,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .topbar .wrap{column-gap:10px;padding-top:4px}
   .brand{order:1;flex:1 1 9em;min-width:0}#brandtx{max-width:none;min-width:0}
   .mini{order:2;flex:none}.dot{order:3}
-  .comps{order:4;flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:2px 0 4px}
+  .comps{order:4;flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:2px 0 4px}
   .comps a{white-space:normal;text-align:center;line-height:1.1;padding:6px 4px;font-size:13px;display:flex;align-items:center;justify-content:center}
   .nav{scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}.nav::-webkit-scrollbar{display:none}
   .nav a{font-size:13px;padding:6px 7px}
@@ -1362,7 +1362,7 @@ $('wipe').addEventListener('click',()=>{C.res={};C.odds={};save();SC.clear();fix
 $('keysave').addEventListener('click',async()=>{if(!API){$('keymsg').textContent='Hace falta el servidor.';return}const v=$('key').value.trim();
   try{CFG=await(await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json','X-Betis':'1'},body:JSON.stringify({odds_api_key:v})})).json();$('key').value='';$('keymsg').textContent=CFG.has_key?'Clave guardada ('+CFG.key_hint+'). Pidiendo cuotas…':'Clave borrada.';setTimeout(poll,5000)}catch(e){$('keymsg').textContent='No se pudo guardar.'}});
 
-function texts(){$('comps').innerHTML=Object.entries(COMPS).map(([k,d])=>`<a href="#${k}"${k===COMP?' aria-current="page"':''}>${esc(d.short)}</a>`).join('')+'<a href="#eps">Plazas extra</a>';const n=TEAMS[ME][1];document.title=n+' · '+CD.short;{const r=document.documentElement.style;r.setProperty('--tc',TEAMS[ME][4]||'#0a7a46');r.setProperty('--tc2',TEAMS[ME][5]||'#fff')}$('brandcr').src=crestSrc(ME);$('brandtx').textContent=n;$('brandcr').dataset.c=$('crestbig').dataset.c=TEAMS[ME][0];delete $('brandcr').dataset.fb;delete $('crestbig').dataset.fb;
+function texts(){$('comps').innerHTML=Object.entries(COMPS).map(([k,d])=>`<a href="#${k}"${k===COMP?' aria-current="page"':''}>${esc(d.short)}</a>`).join('')+'<a href="#eps">Plazas extra</a><a href="nacional.html#laliga">LaLiga</a><a href="nacional.html#copa">Copa del Rey</a>';const n=TEAMS[ME][1];document.title=n+' · '+CD.short;{const r=document.documentElement.style;r.setProperty('--tc',TEAMS[ME][4]||'#0a7a46');r.setProperty('--tc2',TEAMS[ME][5]||'#fff')}$('brandcr').src=crestSrc(ME);$('brandtx').textContent=n;$('brandcr').dataset.c=$('crestbig').dataset.c=TEAMS[ME][0];delete $('brandcr').dataset.fb;delete $('crestbig').dataset.fb;
   $('crestbig').src=crestSrc(ME);$('crestbig').alt='Escudo: '+n;$('h1').innerHTML=`${NT(esc(n))} en la fase liga de la ${NT(esc(CD.name))}`;
   document.querySelectorAll('.tel').forEach(x=>x.innerHTML=elH(ME));document.querySelectorAll('.tdel').forEach(x=>x.innerHTML=delH(ME))}
 function openPicker(){$('pkg').innerHTML=[...TEAMS.keys()].sort((a,b)=>TEAMS[a][1].localeCompare(TEAMS[b][1],'es')).map(t=>`<button data-t="${t}" aria-pressed="${t===ME}">${crest(t)}<span>${nm(t)}<small>${SUM?'Top 8 '+pc(SUM.tm[t].t8)+' · top 24 '+pc(SUM.tm[t].t24):''}</small></span></button>`).join('');$('picker').classList.add('on')}
@@ -1684,7 +1684,7 @@ function draw(R){const{stA,N}=R,T=[...stA].sort((x,y)=>y.top-x.top||y.mean-x.mea
 
 function nset(){$('enset').innerHTML='Simulaciones: '+[50000,100000,200000].map(n=>`<button data-n="${n}" aria-pressed="${+ES.n===n}">${n.toLocaleString('es-ES')}</button>`).join('')}
 function texts(){
-  $('comps').innerHTML=Object.entries(COMPS).map(([k,d])=>`<a href="#${k}">${esc(d.short)}</a>`).join('')+'<a href="#eps" aria-current="page">Plazas extra</a>';
+  $('comps').innerHTML=Object.entries(COMPS).map(([k,d])=>`<a href="#${k}">${esc(d.short)}</a>`).join('')+'<a href="#eps" aria-current="page">Plazas extra</a><a href="nacional.html#laliga">LaLiga</a><a href="nacional.html#copa">Copa del Rey</a>';
   {const r=document.documentElement.style;r.setProperty('--tc','#a1182a');r.setProperty('--tc2','#ffd400')}
   $('brandcr').style.display='none';$('brand').title='Elegir país';
   document.querySelector('.mini').innerHTML='<span>Plaza extra <b>…</b></span>';
@@ -1735,7 +1735,7 @@ body.gt-eps .gt-link{display:none}
 const KEY='sim-guia-v1';
 const STEPS=[
   {el:()=>document.getElementById('brand'),t:'Elige equipo',p:'Pulsa aquí para elegir cualquier equipo de la competición. Toda la página se recalcula para él. En la pestaña de cada competición tienes la vista general, sin equipo.'},
-  {el:()=>document.getElementById('comps'),t:'Tres competiciones y la plaza extra',p:'Cambia entre Champions, Europa League y Conference. En «Plazas extra», qué países pueden ganar una plaza más de Champions por el coeficiente y qué resultados le convienen a cada uno.'},
+  {el:()=>document.getElementById('comps'),t:'Tres competiciones europeas, la plaza extra, LaLiga y la Copa',p:'Cambia entre Champions, Europa League y Conference. En «LaLiga» y «Copa del Rey», quién gana, quién va a Europa y quién baja. En «Plazas extra», qué países pueden ganar una plaza más de Champions por el coeficiente y qué resultados le convienen a cada uno.'},
   {el:()=>document.querySelector('.hero .panel')||document.querySelector('.hero'),t:'Sus probabilidades',p:'Top 8 es pasar directo a octavos, top 16 ser cabeza de serie en el playoff y top 24 seguir en Europa. Salen de jugar el resto de la fase liga 100.000 veces con los resultados reales y las cuotas.'},
   {sec:'jornada',t:'La jornada',p:'Sus partidos y los que más le afectan. Los colores dicen si cada resultado le sube (verde) o le baja (rojo) las opciones; en oro, el que más le conviene. Marcadores y minuto se actualizan solos en directo.'},
   {sec:'conviene',t:'Qué le conviene',p:'Cómo cambian sus opciones según su resultado y a quién le interesa animar en los demás partidos, ordenado por lo que mueve.'},
