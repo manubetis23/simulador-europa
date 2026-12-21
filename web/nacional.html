@@ -92,7 +92,14 @@ td.pc::before{content:"";position:absolute;inset:4px 4px 4px auto;width:calc(var
 .strip{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:1px;width:160px;height:18px}
 .strip i{display:block;background:var(--zc);opacity:var(--o)}
 @media(max-width:760px){.hm{display:none}table{font-size:14px}td,th{padding:6px 5px}.strip{width:100px}}
-@media(max-width:480px){.hs{display:none}td.tm .cr{width:20px;height:20px}}
+body:not(.team) #l-tabla{padding-top:clamp(24px,4vw,52px)}
+.xs{display:none}
+@media(max-width:480px){.hs{display:none}.xs{display:inline}td.tm .cr{width:20px;height:20px}
+  th{font-size:12px}td,th{padding:6px 3px}td.pos{width:1.9em}td.pos i{margin-right:3px}
+  #ltab td.tm,#ctab td.tm,#lcal td.tm{white-space:normal;line-height:1.2}
+  .card .vs{gap:6px}.card .vs .t{gap:6px}.card .vs .t span{white-space:normal;line-height:1.15;font-size:15px}.score input{width:1.9em}
+  .conv .src{display:block}.conv .o{min-width:0;padding:2px 4px;font-size:13px}.conv .tw{display:block!important;line-height:1.25}.conv .tw .cr{display:none}}
+.aviso{border-left:4px solid var(--gold);background:var(--card);border-radius:8px;padding:10px 14px;font-size:15px;max-width:80ch}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
@@ -179,21 +186,22 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec teamonly" id="l-conviene"><div class="wrap">
   <div class="top"><h2>Qué le conviene</h2><span class="note" id="lconvg"></span></div>
   <div class="scroll"><table class="conv" id="lconv"></table></div>
-  <p class="note">Probabilidad de su objetivo según acabe cada partido de los próximos días. En oro, el resultado que más le conviene.</p>
+  <p class="note">Probabilidad de su objetivo según acabe cada partido de los próximos días. En oro, el resultado que más le conviene. Solo salen los partidos cuyo efecto es mayor que el ruido de las simulaciones.</p>
 </div></section>
 
 <section class="band sec" id="l-tabla"><div class="wrap">
   <div class="top"><h2>Clasificación prevista</h2><span class="note" id="lmeta"></span></div>
   <div class="scroll"><table id="ltab"></table></div>
-  <div class="legend"><span><i style="background:var(--z-ucl)"></i>Champions</span><span><i style="background:var(--z-uel)"></i>Europa League</span><span><i style="background:var(--z-uecl)"></i>Conference</span><span id="lgpo" hidden><i style="background:var(--z-po)"></i>Promoción</span><span><i style="background:var(--z-rel)"></i>Descenso</span><span>Franja: probabilidad de cada puesto, del 1.º al 20.º</span></div>
+  <div class="legend"><span><i style="background:var(--z-ucl)"></i>Champions</span><span><i style="background:var(--z-uel)"></i>Europa League</span><span><i style="background:var(--z-uecl)"></i>Conference</span><span id="lgpo" hidden><i style="background:var(--z-po)"></i>Promoción</span><span><i style="background:var(--z-rel)"></i>Descenso</span><span>Franja: probabilidad de cada puesto, del primero al último</span></div>
   <p class="note" id="lnote"></p>
+  <p class="aviso" id="laviso" hidden></p>
 </div></section>
 
 <section class="band sec" id="l-jornada"><div class="wrap">
   <div class="top"><h2>Próxima jornada</h2><span class="note">Hora de Madrid</span></div>
   <div class="calcbar"><label><input type="checkbox" id="lcalc"> Usar mis resultados</label><button id="lfav">Rellenar con lo esperable</button><button id="lclr">Vaciar</button><span class="status" id="lcalcst"></span></div>
   <div class="cards" id="lfix"></div>
-  <p class="note">Escribe un marcador para ver cómo cambia todo. «Rellenar con lo esperable» pone que gana el favorito salvo en los partidos más igualados, donde pone empate, tantos como espera el modelo.</p>
+  <p class="note">Escribe un marcador para ver cómo cambia todo. «Cuota justa» es 1 dividido entre la probabilidad del modelo, sin margen de la casa. «Rellenar con lo esperable» pone que gana el favorito salvo en los partidos más igualados, donde pone empate, tantos como espera el modelo.</p>
 </div></section>
 
 <section class="band sec genonly" id="l-decisivos"><div class="wrap">
@@ -208,7 +216,7 @@ footer{font-size:14px;color:var(--mut)}
     <div><h3>Para la Champions (4.º)</h3><div class="thr" id="lthr1"></div></div>
     <div><h3 id="lthr2h">Para salvarse</h3><div class="thr" id="lthr2"></div></div>
   </div>
-  <p class="note">Probabilidad de acabar en ese puesto o mejor con cada cifra de puntos al final, según los puntos que suele hacer en las simulaciones el equipo que se queda justo por debajo.</p>
+  <p class="note">De todas las veces que un equipo acaba con esos puntos en las simulaciones, en cuántas acaba en ese puesto o mejor.</p>
 </div></section>
 
 <section class="band sec genonly" id="l-probable"><div class="wrap">
@@ -232,8 +240,8 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec" id="l-modelo"><div class="wrap">
   <h2>Cómo se calcula</h2>
   <ul class="note" id="lmod">
-    <li>Fuerza de cada equipo: Elo de <a href="http://clubelo.com/">ClubElo</a>, actualizado cada día; si ClubElo no responde, un Elo propio calculado con los resultados de esta temporada.</li>
-    <li>Cuotas: los partidos con cuotas de DraftKings (vía ESPN) se juegan con la probabilidad del mercado, y esas cuotas corrigen el Elo de todos los equipos para el resto de la temporada (ajuste bayesiano: el mercado pesa algo más que el Elo).</li>
+    <li>Fuerza de cada equipo: Elo de <a href="http://clubelo.com/">ClubElo</a>, actualizado cada día; si ClubElo no responde, un Elo propio: cada equipo empieza con el nivel de sus cuatro temporadas anteriores y se mueve con cada resultado de esta.</li>
+    <li>Cuotas: los partidos con cuotas de DraftKings (vía ESPN) se juegan con la probabilidad del mercado, y esas cuotas corrigen el Elo de todos los equipos para el resto de la temporada (ajuste bayesiano). Las cuotas de los partidos ya jugados siguen contando, cada vez menos.</li>
     <li>Cada simulación juega todos los partidos que faltan con goles de Poisson, añade incertidumbre al Elo y lo actualiza con cada resultado simulado.</li>
     <li id="lmodtb"></li>
     <li id="lmodeu"></li>
@@ -263,7 +271,7 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec" id="c-modelo"><div class="wrap">
   <h2>Cómo se calcula</h2>
   <ul class="note">
-    <li>Fuerza: Elo de ClubElo (Primera y Segunda). A los equipos de Primera y Segunda RFEF, que ClubElo no cubre, se les da el Elo del peor de Segunda menos 100.</li>
+    <li>Fuerza: el mismo Elo que en las ligas. A los equipos de Primera y Segunda RFEF se les da un Elo fijo por debajo de Segunda, porque no hay datos suficientes de cada uno.</li>
     <li>Partido igualado tras 90 minutos: prórroga (un tercio de los goles esperados) y penaltis al 50%. En ida y vuelta cuenta el global.</li>
     <li>Con cuotas de DraftKings el partido se juega con la probabilidad del mercado. En directo se simula lo que falta desde el marcador y el minuto.</li>
   </ul>
@@ -276,7 +284,7 @@ footer{font-size:14px;color:var(--mut)}
 </div></footer>
 
 <script type="module">
-import { simLeague, likelyTable, tableNow, matchProbs, DEF_PRM } from './nac/motor.js';
+import { simLeague, likelyTable, tableNow, swingOf } from './nac/motor.js';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const NT = h => '<span translate="no">' + h + '</span>';
@@ -288,6 +296,9 @@ const fmtTs = d => new Intl.DateTimeFormat('es-ES', { timeZone: 'Europe/Madrid',
 const crest = (t, c = '') => t && t.logo ? `<img class="cr ${c}" src="${esc(t.logo)}" alt="" loading="lazy">` : `<span class="cr ${c}"></span>`;
 const ZC = { ucl: 'var(--z-ucl)', uel: 'var(--z-uel)', uecl: 'var(--z-uecl)', rel: 'var(--z-rel)', po: 'var(--z-po)', none: 'var(--mut)' };
 
+// cabecera de tabla: entera, y corta en el móvil
+const SHORT = { 'Campeón': 'Camp.', Champions: 'Champ.', Descenso: 'Desc.', 'Desc. directo': 'Desc.', Cuartos: 'Cuart.', Semifinales: 'Semis', Partidos: 'PJ', 'Elo rival medio': 'Elo rival', 'Puntos esperados': 'Pts esp.' };
+const SH = l => SHORT[l] ? `<span class="hs">${l}</span><span class="xs">${SHORT[l]}</span>` : l;
 const LGS = { laliga: ['LaLiga', 'ESP', 'espana'], premier: ['Premier League', 'ENG', 'inglaterra'], seriea: ['Serie A', 'ITA', 'italia'], bundesliga: ['Bundesliga', 'GER', 'alemania'], ligue1: ['Ligue 1', 'FRA', 'francia'] };
 const LDATA = {};
 let LKEY = 'laliga', VIEW = 'laliga', ME = null, LG = null, CP = null, SIM = null, CALC = {}, CALCON = false, lastTs = {};
@@ -350,7 +361,7 @@ function renderLaLiga() {
   if (me) {
     $('lh1').innerHTML = NT(esc(me.name)); $('lcrest').src = me.logo || ''; const g = goalOf(me);
     $('lsub').textContent = `${posNow[me.code].pos}.º con ${posNow[me.code].pts} puntos en ${posNow[me.code].pj} partidos. Puntos esperados al final: ${fx(me.xp)}.`;
-    $('lfigs').innerHTML = [['champ', 'Gana la liga'], ['ucl', 'Va a la Champions'], ['eur', 'Juega en Europa'], ['rel', 'Desciende']].map(([k, lb]) => `<div class="f1"><div class="big">${pc(me[k])}</div><div class="lb">${lb}</div><div class="dl">${k === 'eur' ? `UEL ${pc(me.uel)} · UECL ${pc(me.uecl)}` : k === 'ucl' ? `Puesto más probable: ${me.best}.º` : k === 'rel' && LG.rules.po ? `Promoción: ${pc(me.po)}` : ''}</div></div>`).join('');
+    $('lfigs').innerHTML = [['champ', 'Gana la liga'], ['ucl', 'Va a la Champions'], ['eur', 'Juega en Europa'], ['rel', LG.rules.po ? 'Desciende directo' : 'Desciende']].map(([k, lb]) => `<div class="f1"><div class="big">${pc(me[k])}</div><div class="lb">${lb}</div><div class="dl">${k === 'eur' ? `UEL ${pc(me.uel)} · UECL ${pc(me.uecl)}` : k === 'ucl' ? `Puesto más probable: ${me.best}.º` : k === 'rel' && LG.rules.po ? `Promoción: ${pc(me.po)}` : ''}</div></div>`).join('');
     const mx = Math.max(...me.pos);
     $('lpbars').innerHTML = me.pos.map((v, k) => `<div style="height:${(v / mx * 100).toFixed(1)}%;--zc:${ZC[zoneOf(k)] === ZC.none ? 'rgba(255,255,255,.75)' : ZC[zoneOf(k)]}" title="${k + 1}.º: ${pc(v, 1)}">${v >= .08 ? `<span>${pc(v)}</span>` : ''}</div>`).join('');
     $('lpax').innerHTML = me.pos.map((_, k) => `<span>${k + 1}</span>`).join('');
@@ -367,24 +378,25 @@ function renderLaLiga() {
       + `<div class="f1"><div class="big">${pc(LG.pEps || 0)}</div><div class="lb">Plaza extra: el 5.º a la Champions</div><div class="dl"><a href="/#eps/${LGS[LKEY][2]}">Ver la carrera por coeficiente</a></div></div>`;
   }
   // tabla
-  const cols = [['pos', 'Pos', 'l'], ['tm', 'Equipo', 'l'], ['pj', 'PJ', 'hm'], ['pts', 'Pts', ''], ['dg', 'DG', 'hm'], ['xp', 'Pts esp.', 'hs'], ['champ', 'Campeón', ''], ['ucl', 'Champions', ''], ['uel', 'Europa L.', 'hm'], ['uecl', 'Conference', 'hm'], ['rel', 'Descenso', ''], ['strip', 'Puesto final', 'hm']];
+  const cols = [['pos', 'Pos', 'l'], ['tm', 'Equipo', 'l'], ['pj', 'PJ', 'hm'], ['pts', 'Pts', ''], ['dg', 'DG', 'hm'], ['xp', 'Pts esp.', 'hs'], ['champ', 'Campeón', ''], ['ucl', 'Champions', ''], ['uel', 'Europa L.', 'hm'], ['uecl', 'Conference', 'hm'], ['rel', LG.rules.po ? 'Desc. directo' : 'Descenso', ''], ['strip', 'Puesto final', 'hm']];
   if (LG.rules.po) cols.splice(cols.length - 2, 0, ['po', 'Promoción', 'hm']);
   $('lgpo').hidden = !LG.rules.po;
   $('ltabs').innerHTML = Object.entries(LGS).map(([k, v]) => `<a href="#${k}"${k === LKEY ? ' aria-current="page"' : ''}>${v[0]}</a>`).join('');
   const pais = { ESP: 'España', ENG: 'Inglaterra', ITA: 'Italia', GER: 'Alemania', FRA: 'Francia' }[LG.country] || '', r = LG.rules, n = LG.teams.length;
-  $('lmodtb').textContent = r.tb === 'h2h' ? `Desempates de la ${LG.name}: puntos, enfrentamiento directo (puntos y diferencia de goles entre los empatados) y después diferencia de goles general.` : `Desempates de la ${LG.name}: puntos, diferencia de goles, goles a favor y después enfrentamiento directo.`;
+  $('lmodtb').textContent = `Desempates de la ${LG.name}: puntos, ` + ({ h2h: 'enfrentamiento directo (puntos y diferencia de goles entre los empatados), diferencia de goles general y goles a favor', gdh2h: 'diferencia de goles, enfrentamiento directo y goles a favor' }[r.tb] || 'diferencia de goles, goles a favor y enfrentamiento directo') + '. El enfrentamiento directo solo cuenta cuando ya se han jugado los dos partidos.' + (r.decider ? ' El título y el último puesto de descenso empatados a puntos se deciden en un partido de desempate.' : '');
   $('lmodeu').innerHTML = `Plazas europeas de ${pais} (aproximadas, según la lista de acceso de la UEFA): ${r.ucl} de Champions (${r.ucl + 1} si ${pais} gana la plaza extra por coeficiente, que sale de <a href="/#eps">Plazas extra</a>), una de Europa League para el ${r.ucl + 1}.º y otra para el campeón de copa, y una de Conference. ${LG.cup ? 'El campeón de la Copa del Rey sale de su simulación.' : 'La copa aún no se simula: se supone que la gana un equipo que ya va a Europa, así que su plaza pasa al siguiente de la tabla.'} Descienden ${r.rel}${r.po ? ` y el ${n - r.rel}.º juega la promoción` : ''}.`;
   $('lthr2h').textContent = `Para salvarse (${n - r.rel - (r.po || 0)}.º${r.po ? ', sin promoción' : ''})`;
   const key = renderLaLiga.sort || 'xp', rows = [...tm].sort((a, b) => key === 'pos' ? posNow[a.code].pos - posNow[b.code].pos : key === 'rel' || key === 'po' ? b[key] - a[key] || a.xp - b.xp : (b[key] - a[key]) || b.xp - a.xp);
-  $('ltab').innerHTML = `<thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k === 'tm' ? ' l' : ''}" data-k="${k}"${k === key ? ' aria-sort="descending"' : ''}>${l}</th>`).join('')}</tr></thead><tbody>${rows.map(t => {
+  $('ltab').innerHTML = `<thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k === 'tm' ? ' l' : ''}" data-k="${k}"${k === key ? ' aria-sort="descending"' : ''}>${SH(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(t => {
     const p = posNow[t.code], zc = ZC[zoneOf(p.pos - 1)];
     const cell = (k, z) => `<td class="pc" style="--v:${t[k]};--zc:${ZC[z]}"><span>${pc(t[k])}</span></td>`;
     return `<tr class="${t.code === ME ? 'me' : ''}"><td class="pos l"><i style="background:${zc === ZC.none ? 'transparent' : zc}"></i>${p.pos}</td><td class="tm"><a href="#${LKEY}/${SLUG(T(t.code).name)}">${crest(T(t.code))}${NT(esc(T(t.code).name))}</a></td><td class="hm">${p.pj}</td><td><b>${p.pts}</b></td><td class="hm">${p.gf - p.ga > 0 ? '+' : ''}${p.gf - p.ga}</td><td class="hs">${fx(t.xp)}</td>${cell('champ', 'ucl')}${cell('ucl', 'ucl')}<td class="pc hm" style="--v:${t.uel};--zc:${ZC.uel}"><span>${pc(t.uel)}</span></td><td class="pc hm" style="--v:${t.uecl};--zc:${ZC.uecl}"><span>${pc(t.uecl)}</span></td>${LG.rules.po ? `<td class="pc hm" style="--v:${t.po};--zc:${ZC.po}"><span>${pc(t.po)}</span></td>` : ''}${cell('rel', 'rel')}<td class="hm"><div class="strip">${t.pos.map((v, k) => `<i style="--zc:${ZC[zoneOf(k)] === ZC.none ? 'var(--ink)' : ZC[zoneOf(k)]};--o:${Math.min(1, v * 2.5).toFixed(2)}" title="${k + 1}.º ${pc(v, 1)}"></i>`).join('')}</div></td></tr>`;
   }).join('')}</tbody>`;
   $('ltab').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === 'tm' || k === 'strip' || k === 'pj' || k === 'dg') return; renderLaLiga.sort = k === 'pts' ? 'pos' : k; renderLaLiga(); });
   $('lmeta').textContent = SIM ? 'Con tus resultados' : '';
-  const cupTxt = LG.cup ? Object.entries(LG.cup).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${T(k) ? T(k).name : k} ${pc(v)}`).join(', ') : '';
-  $('lnote').innerHTML = `«Europa L.» incluye la plaza del campeón de Copa cuando le toca por la liga${cupTxt ? ` (favoritos a la Copa: ${esc(cupTxt)}; <a href="#copa">ver la Copa</a>)` : ''}. Plaza extra de Champions para España: ${pc(LG.pEps || 0)}.`;
+  const cupTxt = LG.cup ? Object.entries(LG.cup).filter(([k]) => T(k)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${T(k).name} ${pc(v)}`).join(', ') : '';
+  $('lnote').innerHTML = `«Europa L.» incluye la plaza del campeón de copa${cupTxt ? ` (favoritos a la Copa: ${esc(cupTxt)}; <a href="#copa">ver la Copa</a>)` : ''}. Plaza extra de Champions para ${pais}: ${pc(LG.pEps || 0)}.${LG.country === 'FRA' ? ' El 4.º de Francia entra en la fase previa de la Champions, no en la fase liga.' : ''}`;
+  $('laviso').hidden = !LG.aviso; $('laviso').textContent = LG.aviso || '';
   renderFix(); renderDec(); renderThr(); renderProb(); renderCal(); renderEvo();
 }
 function renderConv(me, g) {
@@ -393,17 +405,17 @@ function renderConv(me, g) {
   const ti = LG.teams.findIndex(t => t.code === me.code);
   for (const w of W) {
     const v = w.by.map(b => b ? b[ti][gi] : null), ok = v.filter(x => x != null);
-    if (ok.length < 2) continue; const sw = Math.max(...ok) - Math.min(...ok); if (sw < .003) continue;
+    if (ok.length < 2) continue; const sw = swingOf(v, w.n, (SIM || LG).N); if (sw < .003) continue;
     const want = gi === 3 ? Math.min(...ok) : Math.max(...ok), avoid = gi === 3 ? Math.max(...ok) : Math.min(...ok);
     rows.push({ w, v, sw, want, avoid, own: w.h === me.code || w.a === me.code });
   }
   rows.sort((a, b) => b.own - a.own || b.sw - a.sw);
   $('lconv').innerHTML = rows.length ? `<thead><tr><th class="l">Partido</th><th>Gana local</th><th>Empate</th><th>Gana visitante</th></tr></thead><tbody>${rows.slice(0, 10).map(r => `<tr><td class="tm"><span class="tw">${crest(T(r.w.h), 's')}${NT(esc(T(r.w.h).name))} – ${NT(esc(T(r.w.a).name))}${crest(T(r.w.a), 's')}<span class="src">&nbsp;${fmtD(r.w.date)}</span></span></td>${r.v.map(x => `<td>${x == null ? '–' : `<span class="o ${x === r.want ? 'best' : x === r.avoid ? 'worst' : ''}">${pc(x, 1)}</span>`}</td>`).join('')}</tr>`).join('')}</tbody>` : '<tbody><tr><td class="l">En los próximos partidos no hay ninguno que cambie su objetivo de forma apreciable.</td></tr></tbody>';
 }
-// la próxima jornada: los 10 partidos pendientes siguientes (y los que caen el mismo día que el décimo)
+// la próxima jornada: los partidos pendientes siguientes, tantos como tiene una jornada (y los que caen el mismo día que el último)
 function nextRound() {
-  const pend = LG.fixtures.filter(f => f.st !== 'post'); if (pend.length <= 10) return pend;
-  const lastDay = pend[9].date.slice(0, 10); return pend.filter((f, i) => i < 10 || f.date.slice(0, 10) === lastDay);
+  const pend = LG.fixtures.filter(f => f.st !== 'post'), k = LG.teams.length / 2; if (pend.length <= k) return pend;
+  const lastDay = pend[k - 1].date.slice(0, 10); return pend.filter((f, i) => i < k || f.date.slice(0, 10) === lastDay);
 }
 function renderFix() {
   const mp = new Map(LG.mp.map(m => [m.h + '|' + m.a, m]));
@@ -416,7 +428,7 @@ function renderFix() {
     const sc = ft || live ? `<div class="score">${f.hg}<span>–</span>${f.ag}</div>` : `<div class="score"><input inputmode="numeric" maxlength="2" data-k="${k}" data-s="h" value="${c.h ?? ''}" aria-label="Goles de ${esc(h.name)}"><span>–</span><input inputmode="numeric" maxlength="2" data-k="${k}" data-s="a" value="${c.a ?? ''}" aria-label="Goles de ${esc(a.name)}"></div>`;
     return `<div class="card${live ? ' live' : ft ? ' ft' : ''}${(f.h === ME || f.a === ME) ? ' me' : ''}"><div class="when"><span>${fmtD(f.date)}</span>${live ? `<span class="pill live">${f.min || ''}′</span>` : ft ? '<span class="pill">Final</span>' : ''}</div>
       <div class="vs"><div class="t">${crest(h)}<span>${NT(esc(h.name))}</span></div>${sc}<div class="t a"><span>${NT(esc(a.name))}</span>${crest(a)}</div></div>
-      ${p && !ft ? `<div class="bar3"><i class="b1" style="width:${p[0] * 100}%">${pc(p[0])}</i><i class="bx" style="width:${p[1] * 100}%">${pc(p[1])}</i><i class="b2" style="width:${p[2] * 100}%">${pc(p[2])}</i></div><div class="src">${m.src === 'cuotas' ? 'Cuotas de DraftKings' + (f.dec ? ` (${f.dec.map(x => fx(x, 2)).join(' · ')})` : '') : 'Elo'}${live ? ' · probabilidad antes del partido' : ''}</div>` : ''}</div>`;
+      ${p && !ft ? `<div class="bar3"><i class="b1" style="width:${p[0] * 100}%" title="${pc(p[0], 1)}">${p[0] < .07 ? '' : pc(p[0])}</i><i class="bx" style="width:${p[1] * 100}%" title="${pc(p[1], 1)}">${p[1] < .07 ? '' : pc(p[1])}</i><i class="b2" style="width:${p[2] * 100}%" title="${pc(p[2], 1)}">${p[2] < .07 ? '' : pc(p[2])}</i></div><div class="src">${m.src === 'cuotas' ? 'Cuotas de DraftKings' + (f.dec ? ` (${f.dec.map(x => fx(x, 2)).join(' · ')})` : '') : `Elo · cuota justa ${p.map(x => fx(1 / x, 2)).join(' · ')}`}${live ? ' · probabilidad antes del partido' : ''}</div>` : ''}</div>`;
   }).join('') || '<p class="note">No hay partidos en los próximos días.</p>';
   $('lfix').querySelectorAll('input').forEach(inp => inp.oninput = () => { const k = inp.dataset.k, v = inp.value.replace(/\D/g, ''); CALC[k] = CALC[k] || {}; CALC[k][inp.dataset.s] = v === '' ? undefined : +v; if (CALC[k].h == null && CALC[k].a == null) delete CALC[k]; CALCON = true; $('lcalc').checked = true; saveCalc(); later(); });
 }
@@ -424,7 +436,7 @@ let tm0 = null; const later = () => { clearTimeout(tm0); tm0 = setTimeout(async 
 $('lcalc').onchange = async () => { CALCON = $('lcalc').checked; saveCalc(); await recompute(); renderLaLiga(); };
 $('lclr').onclick = async () => { CALC = {}; saveCalc(); await recompute(); renderLaLiga(); };
 $('lfav').onclick = async () => {
-  const lt = likelyTable({ teams: LG.teams, fixtures: LG.fixtures, rules: LG.rules });
+  const lt = likelyTable({ teams: LG.teams, fixtures: LG.fixtures, rules: LG.rules, prm: LG.prm });
   for (const f of nextRound()) { if (f.st !== 'pre') continue; const x = lt.fill.find(z => z.h === f.h && z.a === f.a && z.date === f.date); if (x) CALC[f.id] = { h: x.s[0], a: x.s[1] }; }
   CALCON = true; saveCalc(); await recompute(); renderLaLiga();
 };
@@ -433,7 +445,7 @@ async function recompute() {
   if (!CALCON || !ok.length) { SIM = null; $('lcalcst').textContent = ''; return; }
   $('lcalcst').textContent = 'Calculando…'; await new Promise(r => setTimeout(r, 20));
   const fixtures = LG.fixtures.map(f => { const c = CALC[f.id]; return c && c.h != null && c.a != null && f.st === 'pre' ? { ...f, st: 'post', hg: c.h, ag: c.a } : f; });
-  const L = { teams: LG.teams, fixtures, rules: LG.rules }, t0 = performance.now();
+  const L = { teams: LG.teams, fixtures, rules: LG.rules, prm: LG.prm }, t0 = performance.now();
   const S = simLeague(L, { pEps: LG.pEps, cup: LG.cup }, { N: 10000 }, { watch: 12 });
   SIM = { ...LG, N: S.N, teams: LG.teams.map((t, i) => ({ ...t, ...S.teams[i] })), thr: S.thr, watch: S.watch};
   $('lcalcst').textContent = `Con ${ok.length} resultado${ok.length > 1 ? 's' : ''} tuyo${ok.length > 1 ? 's' : ''} · ${S.N.toLocaleString('es-ES')} simulaciones en ${((performance.now() - t0) / 1000).toFixed(1).replace('.', ',')} s`;
@@ -443,15 +455,11 @@ function renderDec() {
   $('ldec').innerHTML = (LG.dec || []).map((d, g) => { const x = d[0]; if (!x || x.swing < .01) return ''; return `<div class="card"><div class="src">${lab[g]}</div><div class="vs" style="grid-template-columns:auto 1fr"><span class="row">${crest(T(x.h))}${crest(T(x.a))}</span><b>${NT(esc(T(x.h).name))} – ${NT(esc(T(x.a).name))}</b></div><div>Mueve hasta <b class="big">${Math.round(x.swing * 100)}</b> puntos ${g === 3 ? 'el riesgo de descenso' : g === 0 ? 'las opciones de título' : 'las opciones'} ${x.who ? `del ${NT(esc(T(x.who).name))}` : ''}.</div><div class="src">${fmtD(x.date)}</div></div>`; }).join('') || '<p class="note">Sin partidos decisivos en los próximos días.</p>';
 }
 function renderThr() {
-  const D = cur(), mk = (h, el, lo, hi) => { // P(acabar en ese puesto o mejor con x puntos) = P(el rival de corte hace menos) + 1/2 empate
-    const m = new Map(h.map(([p, v]) => [p, v])), xs = []; for (let x = lo; x <= hi; x++) xs.push(x);
-    $(el).innerHTML = xs.map(x => { let below = 0; for (const [p, v] of h) if (p < x) below += v; const pr = below + .5 * (m.get(x) || 0); return `<div><b>${x}</b>${pc(pr)}</div>`; }).join('');
+  const D = cur(), mk = (h, el) => {        // h: [puntos, probabilidad] de cada cifra; se enseña la zona donde se decide
+    const k = h.findIndex(x => x[1] >= .5), i = Math.max(0, Math.min((k < 0 ? h.length : k) - 6, h.length - 12));
+    $(el).innerHTML = h.slice(i, i + 12).map(([x, p]) => `<div><b>${x}</b>${pc(p)}</div>`).join('');
   };
-  const mean = h => h.reduce((s, [p, v]) => s + p * v, 0);
-  const top = D.thr.top, rel = D.thr.rel, a = Math.round(mean(top)), b = Math.round(mean(rel));
-  mk(cur().thr.top.map(x => x), 'lthr1', a - 6, a + 5);
-  // salvarse = quedar por delante del 18.º
-  mk(rel, 'lthr2', b - 5, b + 6);
+  mk(D.thr.top, 'lthr1'); mk(D.thr.safe, 'lthr2');
 }
 function renderProb() {
   const lt = LG.likely || [];
@@ -459,11 +467,12 @@ function renderProb() {
 }
 function renderCal() {
   const rows = [...LG.teams].sort((a, b) => b.opp - a.opp), mx = Math.max(...rows.map(t => t.opp)), mn = Math.min(...rows.map(t => t.opp));
-  $('lcal').innerHTML = `<thead><tr><th class="l">Equipo</th><th>Partidos</th><th>Elo rival medio</th><th class="l hm"></th><th>Puntos esperados</th></tr></thead><tbody>${rows.map(t => `<tr class="${t.code === ME ? 'me' : ''}"><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td>${t.left}</td><td>${t.opp}</td><td class="l hm" style="width:30%"><div style="height:10px;border-radius:5px;background:var(--g);opacity:.6;width:${((t.opp - mn) / Math.max(1, mx - mn) * 90 + 10).toFixed(0)}%"></div></td><td>${fx(t.xpLeft)}</td></tr>`).join('')}</tbody>`;
+  $('lcal').innerHTML = `<thead><tr><th class="l">Equipo</th><th>${SH('Partidos')}</th><th>${SH('Elo rival medio')}</th><th class="l hm"></th><th>${SH('Puntos esperados')}</th></tr></thead><tbody>${rows.map(t => `<tr class="${t.code === ME ? 'me' : ''}"><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td>${t.left}</td><td>${t.opp}</td><td class="l hm" style="width:30%"><div style="height:10px;border-radius:5px;background:var(--g);opacity:.6;width:${((t.opp - mn) / Math.max(1, mx - mn) * 90 + 10).toFixed(0)}%"></div></td><td>${fx(t.xpLeft)}</td></tr>`).join('')}</tbody>`;
 }
 function renderEvo() {
   const H = LG.hist || [], svg = $('levo');
-  if (H.length < 2) { $('levon').textContent = 'La gráfica se dibuja a partir del segundo día de datos: se guarda una foto al día.'; svg.innerHTML = ''; return; }
+  if (H.length < 2) { $('levon').textContent = 'La gráfica se dibuja a partir del segundo día de datos: se guarda una foto al día.'; svg.innerHTML = ''; svg.style.display = 'none'; return; }
+  svg.style.display = '';
   const ids = ME ? [ME] : [...LG.teams].sort((a, b) => b.champ - a.champ).slice(0, 3).map(t => t.code), gi = ME ? goalOf(LG.teams.find(t => t.code === ME))[2] : 0;
   const names = ['campeón', 'Champions', 'Europa', 'descenso'];
   $('levon').textContent = ME ? `Probabilidad de ${names[gi]} del ${T(ME).name}, día a día.` : 'Probabilidad de ser campeón de los tres favoritos, día a día.';
@@ -492,7 +501,7 @@ function renderCopa() {
   };
   $('cbk').innerHTML = C.rounds.map((rd, k) => `<div class="col"><h3>${esc(rd.name)}</h3>${rd.ties.length ? rd.ties.map(t => tieH(rd, t)).join('') : (() => { const al = [...C.teams].filter(t => t.reach[k] > 0).sort((a, b) => b.reach[k] - a.reach[k]).slice(0, 6); return `<div class="slot">Sin sortear. Más probables aquí:<br>${al.map(t => `${crest(t, 's')} ${NT(esc(t.name))} ${pc(t.reach[k])}`).join('<br>')}</div>`; })()}</div>`).join('');
   const labs = C.rounds.map(r => r.name).slice(1).concat('Campeón');
-  $('ctab').innerHTML = `<thead><tr><th class="l">Equipo</th><th class="hm">Categoría</th><th>Elo</th>${labs.map(l => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>${fav.map(t => `<tr><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td class="hm">${t.tier === 1 ? 'Primera' : t.tier === 2 ? 'Segunda' : 'RFEF'}</td><td>${t.elo}</td>${t.reach.slice(1).map(v => `<td class="pc" style="--v:${v}"><span>${pc(v, v < .1 && v > 0 ? 1 : 0)}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('ctab').innerHTML = `<thead><tr><th class="l">Equipo</th><th class="hm">Categoría</th><th class="hs">Elo</th>${labs.map(l => `<th>${SH(esc(l))}</th>`).join('')}</tr></thead><tbody>${fav.map(t => `<tr><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td class="hm">${t.tier === 1 ? 'Primera' : t.tier === 2 ? 'Segunda' : 'RFEF'}</td><td class="hs">${t.elo}</td>${t.reach.slice(1).map(v => `<td class="pc" style="--v:${v}"><span>${pc(v, v < .1 && v > 0 ? 1 : 0)}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 
 if (!location.hash) history.replaceState(null, '', '#laliga');

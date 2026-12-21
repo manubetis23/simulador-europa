@@ -1547,7 +1547,7 @@ function epsShow(P){const E={},nn=x=>x==null?NaN:x;for(const c of CK){E[c]=APP(c
   P.per.forEach((q,K)=>{R.per[K]={ahead:q.ahead,c50:q.c50,cards:q.cards.map(w=>{const e=E[w.c],f=e.FIX[w.fi];return{CD:e.CD,TEAMS:e.TEAMS,f,v:e.st(w.fi),n:w.n,y:w.y.map(nn),p:w.p,b:w.b,z:w.z,sw:w.sw,sig:w.sig}})}});
   epsHist(R,sigs());LASTR=R;draw(R);chips()}
 function epsDump(R){const r5=x=>Math.round(x*1e5)/1e5;return{v:1,sig:sigs().full,ts:FEED&&FEED.robot?FEED.robot.ts:null,N:R.N,secs:Math.round(R.secs*10)/10,liveN:R.liveN,
-  stA:R.stA.map(x=>({k:x.k,base:x.base,now:x.now,mean:r5(x.mean),q10:x.q10,q50:x.q50,q90:x.q90,top:r5(x.top),first:r5(x.first),rk:x.rk.map(r5),alive:x.alive,nr:x.nr})),
+  stA:R.stA.map(x=>({k:x.k,code:EPSD.assoc[x.k].code,base:x.base,now:x.now,mean:r5(x.mean),q10:x.q10,q50:x.q50,q90:x.q90,top:r5(x.top),first:r5(x.first),rk:x.rk.map(r5),alive:x.alive,nr:x.nr})),
   ko:R.ko?Object.fromEntries(Object.entries(R.ko).map(([c,o])=>[c,Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.map(r5)]))])):null,
   pair:[...R.pair.entries()],clubs:R.clubs.map(c=>({ai:c.ai,ck:c.ck,code:c.code,name:c.name,comp:c.comp,now:c.now,exp:r5(c.exp),reach:c.reach.map(r5)})),
   per:A.map((a,K)=>{const q=perPais(R,K);return{ahead:q.ahead.map(r5),c50:q.c50,cards:q.cards.map(w=>({c:w.c,fi:w.fi,n:w.n,y:w.y.map(r5),p:w.p.map(r5),b:w.b,z:w.z,sw:r5(w.sw),sig:w.sig}))}})}}

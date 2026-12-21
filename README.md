@@ -9,6 +9,8 @@ Web: https://www.simuladoreuropa.com (alojada en Bunny: Storage «simulador-euro
   1. Lee ESPN (resultados y minuto) y The Odds API (cuotas de muchas casas) con el mismo código que la web (bloque WF de `web/index.html`).
   2. Si algo cambió, abre la web en un Chrome sin pantalla en «modo robot» (`?robot=1`) y calcula todas las simulaciones: cada equipo de Champions, Europa League y Conference y la página de plazas extra.
   3. Sube `datos/sim-*.json` y después `datos/feed.json` a Bunny Storage.
+- `robot/nacional.mjs` y `web/nac/motor.js`: ligas nacionales y Copa del Rey (`web/nacional.html`). El motor es el mismo en la web y en el robot.
+- `robot/elo-base.json`: Elo de cada equipo al empezar la temporada, sacado de las cuatro anteriores. Hay que rehacerlo cada agosto: `node robot/elo-base.mjs 2027`.
 - `robot/publicar.mjs`: sube `web/` a Bunny y vacía la caché.
 
 Cada competición abre en una portada general (`#ucl`, `#uel`, `#uecl`): clasificación esperada por simulaciones y por resultado más probable, partidos de la jornada con goles esperados y camino a la final para los 36 (top 24, octavos, cuartos, semis, final y campeón; el robot lo guarda como `ko` en `sim-<comp>.json`, con la misma simulación de la fase liga, y sin robot se calcula en el navegador). La vista de un equipo está en `#<comp>/<equipo>` y también trae su camino a la final y dónde termina.
