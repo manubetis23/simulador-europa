@@ -86,7 +86,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <nav class="comps" id="comps" aria-label="Competición"></nav>
   <div class="mini"><span>Top 8 <b id="m8">…</b></span><span>Top 16 <b id="m16">…</b></span><span>Puntos <b id="mxp">…</b></span></div>
   <span class="dot" id="mdot" title="Estado de las fuentes"></span>
-  <nav class="nav"><a href="#jornada">Jornada</a><a href="#conviene">Qué le conviene</a><a href="#escenarios">Escenarios</a><a href="#calc">Calculadora</a><a href="#rivales">Rivales</a><a href="#cuadro">Cuadro</a><a href="#evolucion">Evolución</a><a href="#auditoria">Auditoría</a><a href="#ajustes">Ajustes</a></nav>
+  <nav class="nav"><a href="#jornada">Jornada</a><a href="#conviene">Qué le conviene</a><a href="#escenarios">Escenarios</a><a href="#calc">Calculadora</a><a href="#rivales">Rivales</a><a href="#cuadro">Cuadro</a><a href="#camino">Camino a la final</a><a href="#evolucion">Evolución</a><a href="#auditoria">Auditoría</a><a href="#ajustes">Ajustes</a></nav>
   <div class="calcbar" id="calcbar" hidden></div>
 </div></div>
 
@@ -439,6 +439,26 @@ html{overflow-x:clip}
 .leg{display:flex;gap:18px;font-size:14px;margin:6px 0 0;flex-wrap:wrap}
 .leg i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
 </style>
+<style>
+.kog{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 40px;align-items:start;margin-top:14px}
+@media(max-width:860px){.kog{grid-template-columns:minmax(0,1fr)}}
+.kor{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin:0 0 9px;font-size:15px}
+.kor .kb{height:14px;border-radius:7px;background:var(--card);overflow:hidden}
+.kor .kb i{display:block;height:100%;background:var(--g);border-radius:7px}
+.kor b{text-align:right;font-variant-numeric:tabular-nums}
+.koend{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0 10px;background:var(--card)}
+.koend i{display:block;height:100%}
+.kol{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.kol li{display:flex;gap:8px;align-items:center}.kol li span{flex:1}.kol li b{font-variant-numeric:tabular-nums}
+.kol li i{width:12px;height:12px;border-radius:3px;flex:none}
+.kofav{font-size:15px;margin:10px 0 0}
+</style>
+<section class="band sec" id="camino" style="padding-top:0"><div class="wrap">
+  <h2>Camino a la final</h2>
+  <p class="note" id="konote">Probabilidad <span class="tdel"></span> de llegar a cada ronda.</p>
+  <div id="kobox"></div>
+</div></section>
+
 <section class="band sec" id="evolucion" style="padding-top:0"><div class="wrap">
   <h2>Evolución</h2>
   <p class="note">Un punto por cada resultado final. Las simulaciones usan siempre las mismas semillas, así que lo que se mueve lo mueven los resultados y las cuotas.</p>
@@ -775,6 +795,51 @@ if(WEB){document.body.classList.add('web');const a=document.querySelector('#ajus
   if(false&&k)k.innerHTML='No hace falta clave: la web ya trae el consenso de muchas casas (The Odds API), que se actualiza solo. Si quieres refrescarlo tú más a menudo, puedes poner tu propia clave gratuita de <a href="https://the-odds-api.com/" rel="noopener">the-odds-api.com</a> (500 créditos al mes; cada consulta gasta 1): con ella se consulta cada 5 min con partidos en juego y cada 12 h si no. La clave se guarda solo en este navegador y las consultas salen de él directamente a The Odds API.';
   const n=document.querySelector('.nav a[href="#ajustes"]');if(n)n.textContent='Cuotas'}
 // H = null: página de la competición. H = {S, FEED}: solo el motor, para la página de plazas extra
+/* eliminatorias con el cuadro de la UEFA: parejas 9/10-23/24 → 7/8, 15/16-17/18 → 1/2, 11/12-21/22 → 5/6, 13/14-19/20 → 3/4.
+   La usan el robot y la portada de cada competición (rondas de los 36) y la página de plazas extra (puntos de coeficiente).
+   Necesita la simulación de la fase liga con keepR (fuerza de cada equipo al acabarla). reach[t*5+k]: octavos, cuartos, semis, final, campeón */
+const KO_POG=[[11,4],[8,7],[10,5],[9,6]],KO_RS=[3,0,2,1];
+async function koSim(FIX,Rr,kind,SO,prm,prog,nMax){
+  const N=Math.min(Rr.N,nMax||Rr.N),{pos,out,pend,m,rr}=Rr,H=+prm.h,K=prm.hot?+prm.k:0;
+  // azar propio (semillas distintas a las de la fase liga); las mismas que usaba la página de plazas extra
+  let es=1;const ER=()=>{es=es+0x6D2B79F5|0;let t=Math.imul(es^es>>>15,1|es);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const eseed=(a,b)=>{es=Math.imul(a+1,0x9E3779B1)^Math.imul(b+7,0x85EBCA77)};
+  const epo=l=>{const L=Math.exp(-l);let k=0,p=ER();while(p>L){k++;p*=ER()}return k};
+  const we=d=>1/(1+Math.pow(10,-d/730)),gm=d=>{d=Math.abs(d);return d<=1?1:d===2?1.5:(11+d)/8};
+  const rb=kind==='ucl'?1.5:kind==='uel'?1:.5;
+  // bonus por puesto en la fase liga (en Champions, lo que pasa de los 6 ya sumados por jugarla)
+  const pb=p=>kind==='uecl'?(p<=8?2+(9-p)*.25:p<=24?(25-p)*.125:0):(p<=24?(25-p)*.25:0);
+  const PH=pend.map(i=>FIX[i].h),PA=pend.map(i=>FIX[i].a);
+  const add=new Float32Array(N*36),reach=new Float64Array(180),r=new Float64Array(36),ord=new Int16Array(36),ps=new Uint8Array(36);
+  let o=0;
+  const mp=(h,a,x,y)=>{if(x>y)add[o+h]+=2;else if(x<y)add[o+a]+=2;else{add[o+h]++;add[o+a]++}};
+  const hot=(h,a,x,y,hh)=>{if(!K)return;const sc=x>y?1:x===y?.5:0,dl=K*gm(x-y)*(sc-we(r[h]-r[a]+hh));r[h]+=dl;r[a]-=dl};
+  const lam=(h,a,hh)=>{const x=(r[h]-r[a]+hh)/730;return[Math.exp(.45+.75*x),Math.exp(.45-.75*x)]};
+  // ida y vuelta; a juega la vuelta en casa. Prórroga a un tercio de ritmo, penaltis al 50 %
+  const tie=(a,b)=>{let[l1,l2]=lam(b,a,H);const b1=epo(l1),a1=epo(l2);mp(b,a,b1,a1);hot(b,a,b1,a1,H);
+    [l1,l2]=lam(a,b,H);let a2=epo(l1),b2=epo(l2);if(a1+a2===b1+b2){a2+=epo(l1/3);b2+=epo(l2/3)}mp(a,b,a2,b2);hot(a,b,a2,b2,H);
+    const x=a1+a2,y=b1+b2;return x>y?a:x<y?b:ER()<.5?a:b};
+  const tieP=(x,y)=>ps[x]<ps[y]?tie(x,y):tie(y,x);
+  const fin=(a,b)=>{const[l1,l2]=lam(a,b,0);let x=epo(l1),y=epo(l2);if(x===y){x+=epo(l1/3);y+=epo(l2/3)}mp(a,b,x,y);return x>y?a:x<y?b:ER()<.5?a:b};
+  const bon=(t,k)=>{add[o+t]+=rb;reach[t*5+k]++};
+  for(let s=0;s<N;s++){o=s*36;eseed(s+SO,4242);
+    for(let j=0;j<m;j++){const v=out[s*m+j];if(v===0)add[o+PH[j]]+=2;else if(v===2)add[o+PA[j]]+=2;else{add[o+PH[j]]++;add[o+PA[j]]++}}
+    for(let t=0;t<36;t++){const p=pos[o+t];ps[t]=p;ord[p-1]=t;add[o+t]+=pb(p);r[t]=rr[o+t]}
+    for(let k=0;k<8;k++)bon(ord[k],0);
+    const W=KO_POG.map(([u,se])=>{const f=ER()<.5;return[tie(ord[2*se],ord[2*u+(f?1:0)]),tie(ord[2*se+1],ord[2*u+(f?0:1)])]});
+    W.forEach(w=>{bon(w[0],0);bon(w[1],0)});
+    const Q=[[0,0],[0,0],[0,0],[0,0]];
+    W.forEach((w,g)=>{const j=KO_RS[g],f=ER()<.5;Q[j][0]=tie(ord[2*j],w[f?1:0]);Q[j][1]=tie(ord[2*j+1],w[f?0:1])});
+    Q.forEach(q=>{bon(q[0],1);bon(q[1],1)});
+    // 1/2 y 7/8 en cuartos; 3/4 y 5/6; cada mitad del cuadro con uno de cada pareja
+    const hf=[0,1,2,3].map(()=>ER()<.5?0:1);
+    const F=[0,1].map(h=>{const q=j=>Q[j][h?1-hf[j]:hf[j]],a=tieP(q(0),q(3)),b=tieP(q(1),q(2));bon(a,2);bon(b,2);const w=tieP(a,b);bon(w,3);return w});
+    reach[fin(F[0],F[1])*5+4]++;
+    if(s%5000===4999){prog&&prog((s+1)/N);await new Promise(z=>setTimeout(z))}}
+  const mean=new Float64Array(36);for(let s=0;s<N;s++)for(let t=0;t<36;t++)mean[t]+=add[s*36+t];for(let t=0;t<36;t++)mean[t]/=N;
+  for(let k=0;k<180;k++)reach[k]/=N;
+  return{add,reach,mean,N}}
+
 function APP(COMP,H){
 const CD=COMPS[COMP];
 const TEAMS=CD.teams,FIXS=CD.fixs;
@@ -1134,6 +1199,23 @@ function diag(){if(!FEED){$('diag').textContent=API?'Esperando datos del servido
   const fc=FEED.comps?(FEED.comps[COMP]||{}):FEED,um=FEED.unmatched&&!Array.isArray(FEED.unmatched)?FEED.unmatched[COMP]||[]:FEED.unmatched||[];
   $('diag').textContent=`${CD.name} · actualizado: ${FEED.updated||'–'}\nESPN: ${JSON.stringify(fc.espn||{})}\nThe Odds API: ${JSON.stringify(fc.odds||{})}\nCréditos de The Odds API: ${JSON.stringify(FEED.credits||{})}\nPartidos recibidos: ${n}, con cuotas: ${wm}\nEquipos sin reconocer: ${um.join(', ')||'ninguno'}`}
 /* ===== simulaciones hechas en el servidor: datos/sim-<comp>.json, una por equipo ===== */
+// rondas KO de los 36: [octavos, cuartos, semis, final, campeón] por equipo; del robot (sim-<comp>.json) o calculadas aquí
+let KOA=null,KOSRC='',KOTS=null;const KIND=CD.kind||COMP;
+const koIdx=o=>o?TEAMS.map(t=>o[t[0]]?o[t[0]].slice(0,5):null):null;
+const koOf=K=>Object.fromEntries(TEAMS.map((t,j)=>[t[0],[0,1,2,3,4].map(x=>K.reach[j*5+x])]));
+async function koLocal(Rr){if(!Rr||!Rr.rr)return null;return koOf(await koSim(FIX,Rr,KIND,0,S.prm))}
+function koSec(){const el=$('kobox');if(!el)return;const t=ME,r=KOA&&KOA[t],t24=SUM&&SUM.tm[t]?SUM.tm[t].t24:NaN;
+  if(!r||isNaN(t24)){el.innerHTML=`<p class="note">${KOSRC==='nav'?'Calculando las eliminatorias…':'Sin datos de las eliminatorias todavía.'}</p>`;return}
+  const pr=x=>x>0&&x<.005?'<1%':x<1&&x>.995?'>99%':pc(x),v=[t24,...r],lb=['Eliminatorias','Octavos','Cuartos','Semifinales','Final','Campeón'];
+  const fin=[1-t24,t24-r[0],r[0]-r[1],r[1]-r[2],r[2]-r[3],r[3]-r[4],r[4]].map(x=>Math.max(0,x)),
+    fl=['Fuera en la fase liga','Cae en el playoff','Cae en octavos','Cae en cuartos','Cae en semifinales','Pierde la final','Campeón'],
+    fc=['var(--red)','light-dark(#e8a79c,#8a3a2e)','light-dark(#c9d8e6,#3a4a5a)','light-dark(#7fb3d9,#3d78a6)','light-dark(#2f6f9f,#7fb3d9)','light-dark(#e3c35a,#9a7a1c)','var(--g)'];
+  const ch=KOA.map(x=>x?x[4]:0),rk=1+ch.filter(x=>x>r[4]).length;
+  el.innerHTML=`<div class="kog"><div>${v.map((x,k)=>`<div class="kor"><span>${lb[k]}</span><span class="kb" aria-hidden="true"><i style="width:${(Math.min(1,x)*100).toFixed(1)}%"></i></span><b>${pr(x)}</b></div>`).join('')}
+    <p class="kofav">${r[4]>0?`Es el <b>${rk}º favorito</b> de 36 para ganar la ${esc(CD.name)}.`:`No tiene opciones de ganar la ${esc(CD.name)}.`}</p></div>
+    <div><h3 style="font-size:16px;margin:0">Dónde termina su camino</h3><div class="koend" aria-hidden="true">${fin.map((x,k)=>`<i style="width:${(x*100).toFixed(2)}%;background:${fc[k]}"></i>`).join('')}</div>
+    <ul class="kol">${fin.map((x,k)=>`<li><i style="background:${fc[k]}"></i><span>${fl[k]}</span><b>${pr(x)}</b></li>`).join('')}</ul></div></div>`;
+  $('konote').innerHTML=`Probabilidad ${delH(t)} de llegar a cada ronda: fase liga, playoff (9º-24º) y cuadro de la UEFA, a doble partido con prórroga y penaltis y final a partido único, con la fuerza que usa el modelo. ${KOSRC==='srv'?'Simulado en el servidor '+ago(KOTS)+'.':'Calculado en tu navegador.'}`}
 let PRE=null,PREV='',PRET=0;
 const autoMd=()=>(FIX.find((f,i)=>!isFT(i))||{md:CD.md}).md;
 async function preLoad(){const v=FEED&&FEED.robot&&FEED.robot.ts;if(!v||PREV===v||(PREV==='x'+v&&Date.now()-PRET<30e3))return;PRET=Date.now();
@@ -1146,20 +1228,20 @@ function preOK(){if(ROBOT||!PRE||!PRE.teams||!PRE.teams[TEAMS[ME][0]]||calcN())r
 function preShow(){const P=PRE,T=P.teams[TEAMS[ME][0]],nn=x=>x==null?NaN:x;
   SUM={N:P.N,pend:P.pend,tm:P.tm.map((o,t)=>({t8:o[0],t16:o[1],t24:o[2],xp:o[3],ex:nn(T.ex[t])})),bpos:Float64Array.from(T.bpos,nn),bp:T.bp,
     cond:T.cond.map(c=>c.map(o=>({p:nn(o[0]),t8:nn(o[1]),t16:nn(o[2]),t24:nn(o[3])}))),bj:T.bj,sc:T.sc};
-  BR={avg:P.avg,slot:P.slot,order:P.order,po:T.po,r16:T.r16,pPO:T.pPO,p8:T.p8};TW=new Float64Array(1296).fill(NaN);RAT=ratings();
+  BR={avg:P.avg,slot:P.slot,order:P.order,po:T.po,r16:T.r16,pPO:T.pPO,p8:T.p8};KOA=koIdx(P.ko);KOSRC='srv';KOTS=P.ts;TW=new Float64Array(1296).fill(NaN);RAT=ratings();
   PLAN=new Map(P.pend.map((i,k)=>[i,{src:P.psrc[k]}]));
   CONDP=new Map(T.cp.map(([i,v,st])=>[i,{runs:null,v:{t8:v.t8.map(nn),t16:v.t16.map(nn),t24:v.t24.map(nn)},M:P.M,st}]));CONDN=P.CONDN;LASTR=null;SUMSIG=calcSig();
-  goalUI();hist();drawBracket();hero();tabs();fixtures();scen();rivals();audit();drawEvo();diag();crender();ideal(T.ideal[goal()]||undefined);
+  goalUI();hist();drawBracket();koSec();hero();tabs();fixtures();scen();rivals();audit();drawEvo();diag();crender();ideal(T.ideal[goal()]||undefined);
   const nl=FIX.filter((f,i)=>{const s=st(i);return s&&s.st==='live'}).length;
   $('status').textContent=`${P.N.toLocaleString('es-ES')} simulaciones + ${P.CONDN.toLocaleString('es-ES')} para el efecto de cada resultado, hechas en el servidor ${ago(P.ts)}${nl?` · ${nl} en directo`:''}`}
 // el robot: una simulación grande compartida y, para cada equipo, lo suyo (efecto de cada resultado y combinaciones ideales para las tres zonas)
 async function robotDump(){const N=+S.prm.n,M=+S.prm.nc,t0=performance.now(),r5=x=>Math.round(x*1e5)/1e5,ar=a=>Array.from(a,r5);C.goal='';C.md=0;
-  const Rr=await run(N,null),md=curMd(),pend=Rr.pend,psrc=pend.map(i=>{const q=PLAN&&PLAN.get(i);return q?q.src:''});
+  const Rr=await run(N,null,null,{keepR:true}),md=curMd(),pend=Rr.pend,psrc=pend.map(i=>{const q=PLAN&&PLAN.get(i);return q?q.src:''});
   ME=0;const S0=summarize(Rr),B0=bracketStats(Rr);
   const out={v:1,sig:feedSig(),ts:FEED&&FEED.robot?FEED.robot.ts:null,N,M,pend,psrc,tm:S0.tm.map(o=>[o.t8,o.t16,o.t24,o.xp].map(r5)),avg:ar(B0.avg),slot:B0.slot.map(ar),order:B0.order,teams:{}};
   const list=pend.filter(i=>FIX[i].md===md),CR=new Map();let CN=0;
   for(const i of list){const j=pend.indexOf(i),pr=S0.cond[j].map(o=>o.p),rs=[];for(let o=0;o<3;o++){if(pr[o]<.002){rs.push(null);continue}const R2=await run(M,{[i]:o});CN+=M;rs.push(R2.pos)}CR.set(i,rs)}
-  out.CONDN=CN;out.gx=gextra(Rr);const GS=['t8','t16','t24'],DEC={},rg=a=>{const b=a.filter(x=>x===x);return b.length?Math.max(...b)-Math.min(...b):0};
+  out.CONDN=CN;out.gx=gextra(Rr);out.ko=Object.fromEntries(Object.entries(await koLocal(Rr)).map(([k,v])=>[k,v.map(r5)]));const GS=['t8','t16','t24'],DEC={},rg=a=>{const b=a.filter(x=>x===x);return b.length?Math.max(...b)-Math.min(...b):0};
   for(let t=0;t<36;t++){ME=t;SUM=summarize(Rr);BR=bracketStats(Rr);CONDP=new Map();const cp=[];
     for(const i of list){const runs=CR.get(i).map(pos=>{if(!pos)return null;const a={t8:new Uint8Array(M),t16:new Uint8Array(M),t24:new Uint8Array(M)};
         for(let s=0;s<M;s++){const p=pos[s*36+t];a.t8[s]=p<=8;a.t16[s]=p<=16;a.t24[s]=p<=24}return a});
@@ -1183,10 +1265,11 @@ async function compute(){
   if(WEB&&!ROBOT){await preLoad();if(preOK()){let ok=true;try{preShow()}catch(e){console.error(e);ok=false;PRE=null}if(ok){busy=false;if(again){again=false;compute()}return}}}
   const t0=performance.now(),N=+S.prm.n,csg=calcSig();
   $('status').textContent='Simulando…';
-  try{const Rr=await run(N,null,f=>{$('status').textContent='Simulando… '+Math.round(f*100)+'%'},{stop:()=>again});
-    if(Rr){LASTR=Rr;SUM=summarize(Rr);SUMSIG=csg;goalUI();BR=bracketStats(Rr);CONDP=new Map();hist();drawBracket();hero();tabs();fixtures();scen();rivals();audit();drawEvo();diag();crender();
+  try{const Rr=await run(N,null,f=>{$('status').textContent='Simulando… '+Math.round(f*100)+'%'},{stop:()=>again,keepR:true});
+    if(Rr){LASTR=Rr;KOA=null;KOSRC='nav';SUM=summarize(Rr);SUMSIG=csg;goalUI();BR=bracketStats(Rr);CONDP=new Map();hist();drawBracket();koSec();hero();tabs();fixtures();scen();rivals();audit();drawEvo();diag();crender();
     const nl=FIX.filter((f,i)=>{const s=st(i);return s&&s.st==='live'}).length,nc=calcN();
     CONDP=new Map();ideal();
+    KOA=koIdx(await koLocal(Rr));koSec();
     await condPhase();
     if(!again){fixtures();const rows=ideal();
     $('status').textContent=`${N.toLocaleString('es-ES')} simulaciones + ${CONDN.toLocaleString('es-ES')} para el efecto de cada resultado, en ${fx((performance.now()-t0)/1000)} s${nl?` · ${nl} en directo`:''}${nc?` · con ${nc} resultado${nc>1?'s':''} de la calculadora`:''}`;
@@ -1292,7 +1375,7 @@ $('pkg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 async function setTeam(t){ME=t;C.me=TEAMS[t][0];save();try{sessionStorage.setItem('sim-me-'+COMP,TEAMS[t][0])}catch(e){}try{history.replaceState(null,'','#'+COMP+'/'+SLUG(TEAMS[t][1]))}catch(e){}texts();window.scrollTo({top:0});
   if(!busy&&preOK()){try{preShow();return}catch(e){console.error(e)}}
   if(!LASTR||busy){later();return}busy=true;const t0=performance.now();
-  try{SUM=summarize(LASTR);goalUI();BR=bracketStats(LASTR);CONDP=new Map();drawBracket();hero();tabs();fixtures();scen();rivals();audit();drawEvo();ideal();
+  try{SUM=summarize(LASTR);goalUI();BR=bracketStats(LASTR);CONDP=new Map();drawBracket();koSec();hero();tabs();fixtures();scen();rivals();audit();drawEvo();ideal();
     await condPhase();fixtures();const rows=ideal();$('status').textContent=`Recalculado para ${TEAMS[t][1]} en ${fx((performance.now()-t0)/1000)} s`;await idealRuns(rows)}
   catch(e){$('status').textContent='Error: '+e.message;console.error(e)}
   busy=false;if(again){again=false;compute()}}
@@ -1313,20 +1396,20 @@ function mlTable(G){const{T0}=prep(false),T=new Float64Array(T0),res={},byMd={};
       const f=FIX[G.pend[j]];addT(T,f.h,f.a,sc[0],sc[1]);res[G.pend[j]]=sc}}
   const cmp=rankOf(T),o=[...Array(36).keys()].sort((x,y)=>cmp(x,y)||TEAMS[x][1].localeCompare(TEAMS[y][1]));return{T,o,res}}
 function genData(Rr){const S0=summarize(Rr),B0=bracketStats(Rr),X=gextra(Rr);
-  return{N:Rr.N,pend:Rr.pend,tm:S0.tm.map(o=>[o.t8,o.t16,o.t24,o.xp]),avg:Array.from(B0.avg),p:S0.cond.map(c=>c.map(o=>o.p)),xg:X.xg,ms:X.ms,gfa:X.gfa,p1:X.p1,dec:null,src:'nav',ts:null}}
+  return{N:Rr.N,pend:Rr.pend,tm:S0.tm.map(o=>[o.t8,o.t16,o.t24,o.xp]),avg:Array.from(B0.avg),p:S0.cond.map(c=>c.map(o=>o.p)),xg:X.xg,ms:X.ms,gfa:X.gfa,p1:X.p1,dec:null,src:'nav',ts:null,ko:null,kosrc:'nav',kots:null}}
 function genFromPre(P){const t0=P.teams[TEAMS[0][0]],g=P.gx||{};
-  return{N:P.N,pend:P.pend,tm:P.tm,avg:P.avg,p:t0.cond.map(c=>c.map(o=>o[0])),xg:g.xg||null,ms:g.ms||null,gfa:g.gfa||null,p1:g.p1||null,dec:P.dec||null,src:'srv',ts:P.ts}}
+  return{N:P.N,pend:P.pend,tm:P.tm,avg:P.avg,p:t0.cond.map(c=>c.map(o=>o[0])),xg:g.xg||null,ms:g.ms||null,gfa:g.gfa||null,p1:g.p1||null,dec:P.dec||null,src:'srv',ts:P.ts,ko:koIdx(P.ko)||(EPSK?koIdx(EPSK.k):null),kosrc:'srv',kots:P.ko?P.ts:EPSK&&EPSK.ts}}
 function gHero(G){const done=[...Array(CD.md).keys()].map(k=>k+1).filter(md=>FIX.every((f,i)=>f.md!==md||isFT(i))).length,live=FIX.filter((f,i)=>{const s=st(i);return s&&s.st==='live'}).length;
   const by=(a,k)=>a.indexOf(Math.max(...a));
   const left=FIX.filter((f,i)=>!isFT(i)).length;
   const k=[];
   if(G.p1){const t=by(G.p1);k.push(left?[pcg(G.p1[t]),`${nm(t)} acaba 1º`]:['1º',nm(t)])}
-  if(EPSK){const ch=TEAMS.map(t=>(EPSK.k[t[0]]||[])[4]||0),t=by(ch);k.push([pcg(ch[t]),`${nm(t)} gana la ${esc(CD.name)}`])}
+  if(G.ko){const ch=G.ko.map(r=>r?r[4]:0),t=by(ch);k.push([pcg(ch[t]),`${nm(t)} gana la ${esc(CD.name)}`])}
   const s24=G.tm.filter(o=>o[2]>.9995).length,out=G.tm.filter(o=>o[2]<.0005).length;
   if(left)k.push([String(s24),`ya seguros en el top 24${out?` · ${out} ya eliminado${out>1?'s':''}`:''}`]);
   return`<div class="ghero"><div class="wrap"><div class="gh1"><div class="kick">${esc(CD.name)} · fase liga · ${done?`tras ${done} de ${CD.md} jornadas`:'antes de empezar'}</div>
     <h1>${left?'¿Cómo va a acabar la fase liga?':'Así acabó la fase liga'}</h1>
-    <p class="sub">${left?`${G.N.toLocaleString('es-ES')} simulaciones de los ${left} partidos que faltan. Durante los partidos se recalcula sola con el marcador y las cuotas en directo.`:`Clasificación final de los 36.${EPSK?' Más abajo, la probabilidad de cada equipo de llegar a cada ronda.':''}`}</p>
+    <p class="sub">${left?`${G.N.toLocaleString('es-ES')} simulaciones de los ${left} partidos que faltan. Durante los partidos se recalcula sola con el marcador y las cuotas en directo.`:`Clasificación final de los 36.${G.ko?' Más abajo, la probabilidad de cada equipo de llegar a cada ronda.':''}`}</p>
     <div class="glive${live?' on':''}"><i></i>${live?`En directo: ${live} partido${live>1?'s':''} en juego · `:''}${G.src==='srv'?'actualizado '+ago(G.ts):'calculado en tu navegador'}</div></div>
     <div class="gkpi">${k.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div></div>`}
 function gTable(G){const left=G.pend.length;if(!left)GVIEW='sim';const{T0}=prep(false),pj=new Array(36).fill(0);FIX.forEach((f,i)=>{if(isFT(i)){pj[f.h]++;pj[f.a]++}});
@@ -1361,25 +1444,26 @@ function gMatches(G){const mds=[...new Set(FIX.map(f=>f.md))],md=GMD||curMd();
       <div class="gm">${side(f.h,0)}${side(f.a,1)}</div>${body}</article>`}).join('');
   return`<div class="top"><div><h2>Jornada ${md}</h2><p class="note">Probabilidad de victoria local, empate y victoria visitante${G.xg?'; junto a cada equipo, sus goles esperados al final del partido':''}.${G.dec?' «Decisivo»: de los partidos que más mueven las opciones de todos.':''}</p></div>
     <div class="tabs" role="group" aria-label="Jornadas">${mds.map(k=>`<button data-gmd="${k}" aria-pressed="${k===md}">J${k}</button>`).join('')}</div></div><div class="cards gcards">${cards}</div>`}
-function gFinal(){if(!EPSK)return'';const K=EPSK.k,o=[...Array(36).keys()].filter(t=>K[TEAMS[t][0]]).sort((x,y)=>(K[TEAMS[y][0]][4]-K[TEAMS[x][0]][4])||(K[TEAMS[y][0]][0]-K[TEAMS[x][0]][0]));
-  const row=t=>{const r=K[TEAMS[t][0]];return`<tr><td class="t">${tlink(t)}</td>${r.map((v,k)=>`<td${k===4?' class="p8"':''}>${k===4?'<b>'+pcg(v)+'</b>':pcg(v)}</td>`).join('')}</tr>`};
-  const hd='<thead><tr><th class="t">Equipo</th><th>Octavos</th><th>Cuartos</th><th>Semis</th><th>Final</th><th>Campeón</th></tr></thead>';
-  return`<div class="gfin"><div><h2>Camino a la final</h2><p class="note">Probabilidad de llegar a cada ronda: fase liga, playoff y cuadro de la UEFA, con ida y vuelta, prórroga y penaltis. Simulado en el servidor ${ago(EPSK.ts)}.</p></div>
+function gFinal(G){if(!G.ko)return'';const K=G.ko,o=[...Array(36).keys()].filter(t=>K[t]).sort((x,y)=>(K[y][4]-K[x][4])||(K[y][0]-K[x][0])||(G.tm[y][2]-G.tm[x][2]));
+  const row=t=>`<tr><td class="t">${tlink(t)}</td><td class="hm">${pcg(G.tm[t][2])}</td>${K[t].map((v,k)=>`<td${k===4?' class="p8"':''}>${k===4?'<b>'+pcg(v)+'</b>':pcg(v)}</td>`).join('')}</tr>`;
+  const hd='<thead><tr><th class="t">Equipo</th><th class="hm" title="Acaba entre los 24 primeros: juega las eliminatorias">Top 24</th><th>Octavos</th><th>Cuartos</th><th>Semis</th><th>Final</th><th>Campeón</th></tr></thead>';
+  return`<div class="gfin"><div><h2>Camino a la final</h2><p class="note">Probabilidad de llegar a cada ronda: fase liga, playoff y cuadro de la UEFA, a doble partido con prórroga y penaltis y final a partido único. ${G.kosrc==='srv'?'Simulado en el servidor '+ago(G.kots)+'.':'Calculado en tu navegador.'} Pulsa un equipo para ver dónde termina su camino.</p></div>
     <div class="scroll"><table class="gtab">${hd}<tbody>${o.slice(0,16).map(row).join('')}</tbody></table>
     ${o.length>16?`<details class="more"><summary>Ver los otros ${o.length-16}</summary><table class="gtab">${hd}<tbody>${o.slice(16).map(row).join('')}</tbody></table></details>`:''}</div></div>`}
 function gTeams(){return`<h2>Mira un equipo en detalle</h2><p class="note">Elige cualquier equipo y verás qué resultados le convienen, sus escenarios, los rivales posibles y la calculadora.</p>
   <div class="pkg">${[...TEAMS.keys()].sort((a,b)=>TEAMS[a][1].localeCompare(TEAMS[b][1],'es')).map(t=>`<a href="#${COMP}/${SLUG(TEAMS[t][1])}">${crest(t)}<span>${nm(t)}</span></a>`).join('')}</div>`}
 function genShow(G){GD=G;const y=scrollY;
   $('genv').innerHTML=gHero(G)+`<section class="band" id="gtabla"><div class="wrap">${gTable(G)}</div></section><section class="band" id="gjornada" style="padding-top:0"><div class="wrap">${gMatches(G)}</div></section>`+
-    (EPSK?`<section class="band" id="gfinal" style="padding-top:0"><div class="wrap">${gFinal()}</div></section>`:'')+`<section class="band" id="gequipos" style="padding-top:0"><div class="wrap gteams">${gTeams()}</div></section>`;
-  document.querySelector('.nav').innerHTML='<a href="#gtabla">Clasificación esperada</a><a href="#gjornada">Jornada</a>'+(EPSK?'<a href="#gfinal">Camino a la final</a>':'')+'<a href="#gequipos">Equipos</a>';
+    (G.ko?`<section class="band" id="gfinal" style="padding-top:0"><div class="wrap">${gFinal(G)}</div></section>`:'')+`<section class="band" id="gequipos" style="padding-top:0"><div class="wrap gteams">${gTeams()}</div></section>`;
+  document.querySelector('.nav').innerHTML='<a href="#gtabla">Clasificación esperada</a><a href="#gjornada">Jornada</a>'+(G.ko?'<a href="#gfinal">Camino a la final</a>':'')+'<a href="#gequipos">Equipos</a>';
   stampAll();scrollTo({top:y})}
 async function genCompute(){
   if(busy){again=true;return}busy=true;
-  try{if(WEB){await preLoad();await epsKo()}
+  try{if(WEB){await preLoad();if(!(PRE&&PRE.ko))await epsKo()}
     if(preOK()){let ok=true;try{genShow(genFromPre(PRE))}catch(e){console.error(e);ok=false;PRE=null}if(ok){busy=false;if(again){again=false;genCompute()}return}}
     const g=$('gstat');if(g)g.textContent='Simulando…';
-    const Rr=await run(+S.prm.n,null,null,{stop:()=>again});if(Rr){LASTR=Rr;genShow(genData(Rr))}}
+    const Rr=await run(+S.prm.n,null,null,{stop:()=>again,keepR:true});if(Rr){LASTR=Rr;genShow(genData(Rr));
+      if(!again){const k=koIdx(await koLocal(Rr));if(!again&&GD){GD.ko=k;GD.kosrc='nav';genShow(GD)}}}}
   catch(e){console.error(e);$('genv').insertAdjacentHTML('afterbegin',`<p class="note band">Error al simular: ${esc(e.message)}</p>`)}
   busy=false;if(again){again=false;genCompute()}}
 if(GEN){
@@ -1433,43 +1517,7 @@ async function loadS(){let st0=null;
   if(API){try{const sv=migrate(await getJ('/api/state'));if(sv)st0=sv}catch(e){}}
   const s=Object.assign(clone(DEF),st0||{});s.prm=Object.assign({},DEF.prm,s.prm);s.c=s.c||{};return s}
 
-/* eliminatorias con el cuadro de la UEFA: parejas 9/10-23/24 → 7/8, 15/16-17/18 → 1/2, 11/12-21/22 → 5/6, 13/14-19/20 → 3/4 */
-const POG=[[11,4],[8,7],[10,5],[9,6]],RS=[3,0,2,1];
-async function ko(E,Rr,kind,SO,prog){
-  const{N,pos,out,pend,m,rr}=Rr,FIX=E.FIX,H=+S.prm.h,K=S.prm.hot?+S.prm.k:0;
-  const rb=kind==='ucl'?1.5:kind==='uel'?1:.5;
-  // bonus por puesto en la fase liga (en Champions, lo que pasa de los 6 ya sumados por jugarla)
-  const pb=p=>kind==='uecl'?(p<=8?2+(9-p)*.25:p<=24?(25-p)*.125:0):(p<=24?(25-p)*.25:0);
-  const PH=pend.map(i=>FIX[i].h),PA=pend.map(i=>FIX[i].a);
-  const add=new Float32Array(N*36),reach=new Float64Array(180),r=new Float64Array(36),ord=new Int16Array(36),ps=new Uint8Array(36);
-  let o=0;
-  const mp=(h,a,x,y)=>{if(x>y)add[o+h]+=2;else if(x<y)add[o+a]+=2;else{add[o+h]++;add[o+a]++}};
-  const hot=(h,a,x,y,hh)=>{if(!K)return;const sc=x>y?1:x===y?.5:0,dl=K*gm(x-y)*(sc-we(r[h]-r[a]+hh));r[h]+=dl;r[a]-=dl};
-  const lam=(h,a,hh)=>{const x=(r[h]-r[a]+hh)/730;return[Math.exp(.45+.75*x),Math.exp(.45-.75*x)]};
-  // ida y vuelta; a juega la vuelta en casa. Prórroga a un tercio de ritmo, penaltis al 50 %
-  const tie=(a,b)=>{let[l1,l2]=lam(b,a,H);const b1=epo(l1),a1=epo(l2);mp(b,a,b1,a1);hot(b,a,b1,a1,H);
-    [l1,l2]=lam(a,b,H);let a2=epo(l1),b2=epo(l2);if(a1+a2===b1+b2){a2+=epo(l1/3);b2+=epo(l2/3)}mp(a,b,a2,b2);hot(a,b,a2,b2,H);
-    const x=a1+a2,y=b1+b2;return x>y?a:x<y?b:ER()<.5?a:b};
-  const tieP=(x,y)=>ps[x]<ps[y]?tie(x,y):tie(y,x);
-  const fin=(a,b)=>{const[l1,l2]=lam(a,b,0);let x=epo(l1),y=epo(l2);if(x===y){x+=epo(l1/3);y+=epo(l2/3)}mp(a,b,x,y);return x>y?a:x<y?b:ER()<.5?a:b};
-  const bon=(t,k)=>{add[o+t]+=rb;reach[t*5+k]++};
-  for(let s=0;s<N;s++){o=s*36;eseed(s+SO,4242);
-    for(let j=0;j<m;j++){const v=out[s*m+j];if(v===0)add[o+PH[j]]+=2;else if(v===2)add[o+PA[j]]+=2;else{add[o+PH[j]]++;add[o+PA[j]]++}}
-    for(let t=0;t<36;t++){const p=pos[o+t];ps[t]=p;ord[p-1]=t;add[o+t]+=pb(p);r[t]=rr[o+t]}
-    for(let k=0;k<8;k++)bon(ord[k],0);
-    const W=POG.map(([u,se])=>{const f=ER()<.5;return[tie(ord[2*se],ord[2*u+(f?1:0)]),tie(ord[2*se+1],ord[2*u+(f?0:1)])]});
-    W.forEach(w=>{bon(w[0],0);bon(w[1],0)});
-    const Q=[[0,0],[0,0],[0,0],[0,0]];
-    W.forEach((w,g)=>{const j=RS[g],f=ER()<.5;Q[j][0]=tie(ord[2*j],w[f?1:0]);Q[j][1]=tie(ord[2*j+1],w[f?0:1])});
-    Q.forEach(q=>{bon(q[0],1);bon(q[1],1)});
-    // 1/2 y 7/8 en cuartos; 3/4 y 5/6; cada mitad del cuadro con uno de cada pareja
-    const hf=[0,1,2,3].map(()=>ER()<.5?0:1);
-    const F=[0,1].map(h=>{const q=j=>Q[j][h?1-hf[j]:hf[j]],a=tieP(q(0),q(3)),b=tieP(q(1),q(2));bon(a,2);bon(b,2);const w=tieP(a,b);bon(w,3);return w});
-    reach[fin(F[0],F[1])*5+4]++;
-    if(s%5000===4999){prog&&prog((s+1)/N);await new Promise(z=>setTimeout(z))}}
-  const mean=new Float64Array(36);for(let s=0;s<N;s++)for(let t=0;t<36;t++)mean[t]+=add[s*36+t];for(let t=0;t<36;t++)mean[t]/=N;
-  for(let k=0;k<180;k++)reach[k]/=N;
-  return{add,reach,mean}}
+const ko=(E,Rr,kind,SO,prog)=>koSim(E.FIX,Rr,kind,SO,S.prm,prog);
 
 // firma de lo que mueve la simulación (resultados, minuto, cuotas, cambios a mano)
 function sigs(){const full=[],res=[];
