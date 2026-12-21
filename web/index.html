@@ -1318,21 +1318,21 @@ function genFromPre(P){const t0=P.teams[TEAMS[0][0]],g=P.gx||{};
   return{N:P.N,pend:P.pend,tm:P.tm,avg:P.avg,p:t0.cond.map(c=>c.map(o=>o[0])),xg:g.xg||null,ms:g.ms||null,gfa:g.gfa||null,p1:g.p1||null,dec:P.dec||null,src:'srv',ts:P.ts}}
 function gHero(G){const done=[...Array(CD.md).keys()].map(k=>k+1).filter(md=>FIX.every((f,i)=>f.md!==md||isFT(i))).length,live=FIX.filter((f,i)=>{const s=st(i);return s&&s.st==='live'}).length;
   const by=(a,k)=>a.indexOf(Math.max(...a));
+  const left=FIX.filter((f,i)=>!isFT(i)).length;
   const k=[];
-  if(G.p1){const t=by(G.p1);k.push([pcg(G.p1[t]),`${nm(t)} acaba 1º`])}
+  if(G.p1){const t=by(G.p1);k.push(left?[pcg(G.p1[t]),`${nm(t)} acaba 1º`]:['1º',nm(t)])}
   if(EPSK){const ch=TEAMS.map(t=>(EPSK.k[t[0]]||[])[4]||0),t=by(ch);k.push([pcg(ch[t]),`${nm(t)} gana la ${esc(CD.name)}`])}
   const s24=G.tm.filter(o=>o[2]>.9995).length,out=G.tm.filter(o=>o[2]<.0005).length;
-  k.push([String(s24),`ya seguros en el top 24${out?` · ${out} ya eliminado${out>1?'s':''}`:''}`]);
-  const left=FIX.filter((f,i)=>!isFT(i)).length;
+  if(left)k.push([String(s24),`ya seguros en el top 24${out?` · ${out} ya eliminado${out>1?'s':''}`:''}`]);
   return`<div class="ghero"><div class="wrap"><div class="gh1"><div class="kick">${esc(CD.name)} · fase liga · ${done?`tras ${done} de ${CD.md} jornadas`:'antes de empezar'}</div>
     <h1>${left?'¿Cómo va a acabar la fase liga?':'Así acabó la fase liga'}</h1>
-    <p class="sub">${G.N.toLocaleString('es-ES')} simulaciones de los ${left} partidos que faltan. Durante los partidos se recalcula sola con el marcador y las cuotas en directo.</p>
+    <p class="sub">${left?`${G.N.toLocaleString('es-ES')} simulaciones de los ${left} partidos que faltan. Durante los partidos se recalcula sola con el marcador y las cuotas en directo.`:`Clasificación final de los 36.${EPSK?' Más abajo, la probabilidad de cada equipo de llegar a cada ronda.':''}`}</p>
     <div class="glive${live?' on':''}"><i></i>${live?`En directo: ${live} partido${live>1?'s':''} en juego · `:''}${G.src==='srv'?'actualizado '+ago(G.ts):'calculado en tu navegador'}</div></div>
     <div class="gkpi">${k.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div></div>`}
-function gTable(G){const{T0}=prep(false),pj=new Array(36).fill(0);FIX.forEach((f,i)=>{if(isFT(i)){pj[f.h]++;pj[f.a]++}});
+function gTable(G){const left=G.pend.length;if(!left)GVIEW='sim';const{T0}=prep(false),pj=new Array(36).fill(0);FIX.forEach((f,i)=>{if(isFT(i)){pj[f.h]++;pj[f.a]++}});
   const zc=k=>k<=8?'z8':k<=24?'z24':'zo',cut=k=>k===8||k===24?' cut':'';
-  let h=`<div class="top"><div><h2>Clasificación esperada</h2><p class="note">${GVIEW==='sim'?`Ordenada por puesto medio en las simulaciones. Puntos ${G.gfa?'y goles ':''}esperados al final y probabilidad de cada zona.`:'La tabla que sale si en cada partido pasa lo más probable: gana el favorito y, en los más igualados, empate (tantos como espera el modelo), con el marcador más repetido.'}</p></div>
-    <div class="tabs" role="group" aria-label="Tipo de clasificación"><button data-gv="sim" aria-pressed="${GVIEW==='sim'}">Por simulaciones</button><button data-gv="ml" aria-pressed="${GVIEW==='ml'}">Resultado más probable</button></div></div>
+  let h=`<div class="top"><div><h2>${left?'Clasificación esperada':'Clasificación final'}</h2><p class="note">${!left?'Los ocho primeros pasan a octavos; del 9º al 24º juegan el playoff.':GVIEW==='sim'?`Ordenada por puesto medio en las simulaciones. Puntos ${G.gfa?'y goles ':''}esperados al final y probabilidad de cada zona.`:'La tabla que sale si en cada partido pasa lo más probable: gana el favorito y, en los más igualados, empate (tantos como espera el modelo), con el marcador más repetido.'}</p></div>
+    <div class="tabs" role="group" aria-label="Tipo de clasificación"${left?'':' style="display:none"'}><button data-gv="sim" aria-pressed="${GVIEW==='sim'}">Por simulaciones</button><button data-gv="ml" aria-pressed="${GVIEW==='ml'}">Resultado más probable</button></div></div>
     <div class="gleg"><span><i class="z8"></i>1º-8º: directo a octavos</span><span><i class="z24"></i>9º-24º: playoff</span><span><i class="zo"></i>25º-36º: eliminado</span></div>`;
   if(GVIEW==='sim'){const o=[...Array(36).keys()].sort((x,y)=>G.avg[x]-G.avg[y]);
     h+=`<div class="scroll"><table class="gtab"><thead><tr><th>#</th><th class="t">Equipo</th><th class="hm">PJ</th><th>Pts</th><th class="hm">DG</th><th>Pts esp.</th>${G.gfa?'<th class="hm" title="Goles a favor y en contra al final de la fase liga">GF-GC esp.</th>':''}<th class="hm">Puesto medio</th><th>Top 8</th><th>9º-24º</th><th>Fuera</th><th class="t hm">Reparto</th></tr></thead><tbody>`+
