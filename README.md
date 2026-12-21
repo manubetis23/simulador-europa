@@ -11,7 +11,7 @@ Web: https://www.simuladoreuropa.com (alojada en Bunny: Storage «simulador-euro
   3. Sube `datos/sim-*.json` y después `datos/feed.json` a Bunny Storage.
 - `robot/publicar.mjs`: sube `web/` a Bunny y vacía la caché.
 
-Cada competición abre en una portada general (`#ucl`, `#uel`, `#uecl`): clasificación esperada por simulaciones y por resultado más probable, partidos de la jornada con goles esperados y camino a la final para los 36 (sale de `sim-eps.json`). La vista de un equipo está en `#<comp>/<equipo>`.
+Cada competición abre en una portada general (`#ucl`, `#uel`, `#uecl`): clasificación esperada por simulaciones y por resultado más probable, partidos de la jornada con goles esperados y camino a la final para los 36 (top 24, octavos, cuartos, semis, final y campeón; el robot lo guarda como `ko` en `sim-<comp>.json`, con la misma simulación de la fase liga, y sin robot se calcula en el navegador). La vista de un equipo está en `#<comp>/<equipo>` y también trae su camino a la final y dónde termina.
 
 La web lee `datos/feed.json` y las simulaciones ya hechas y las enseña al instante. Solo calcula en el navegador si el visitante usa la calculadora o cambia ajustes, resultados o cuotas a mano (esas combinaciones son infinitas y no se pueden dejar hechas). Si el robot lleva más de 45 min sin publicar, la web vuelve sola a leer ESPN y simular en el navegador.
 
