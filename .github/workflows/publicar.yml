@@ -5,7 +5,7 @@ on:
     paths: ['web/**']
   workflow_dispatch: {}
 concurrency:
-  group: robot
+  group: publicar
   cancel-in-progress: false
 jobs:
   publicar:
