@@ -175,7 +175,7 @@ async function nacional(epsOut) {
   try {
     if (!nacPrev) { nacPrev = {}; for (const k of [...Object.keys(LEAGUES), 'copa']) nacPrev[k] = await getData(`nac-${k}.json`); }
     const eps = epsOut || await getData('sim-eps.json'), pEps = {};
-    for (const x of (eps && eps.stA) || []) if (x.top != null) pEps[x.k] = x.top;
+    for (const x of (eps && eps.stA) || []) if (x.top != null && x.code) pEps[x.code] = x.top;   // por código de país (ESP, ENG…)
     const o = await runNacional({ prev: nacPrev, pEps, force: FORCE, log });
     for (const k of Object.keys(o)) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
     nacPrev = o;

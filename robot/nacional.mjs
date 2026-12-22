@@ -2,7 +2,8 @@
 // Lee ESPN (calendario, resultados, directo y cuotas de DraftKings) y ClubElo (Elo de cada equipo),
 // simula con web/nac/motor.js (el mismo código que usa la web) y devuelve datos/nac-laliga.json y datos/nac-copa.json.
 import crypto from 'node:crypto';
-import { simLeague, simCup, likelyTable, schedule, matchProbs, decisive, devig, ownElo, tableNow, marketElo, DEF_PRM } from '../web/nac/motor.js';
+import fs from 'node:fs';
+import { simLeague, simCup, likelyTable, schedule, matchProbs, decisive, devig, ownElo, tableNow, marketElo, } from '../web/nac/motor.js';
 
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer/';
 const ESPN2 = 'https://site.api.espn.com/apis/v2/sports/soccer/';
@@ -12,13 +13,15 @@ const CLUBELO = process.env.CLUBELO_URL || 'http://api.clubelo.com/';
 // Reglas de cada liga. Plazas europeas aproximadas para 2027-28 (lista de acceso de la UEFA según el ranking de países):
 // ucl = plazas de Champions por la liga (sin la plaza extra), uel = de Europa League por la liga, cupUel = el campeón de copa va a la UEL
 // (si ya va a Europa por la liga, su plaza pasa al siguiente), uecl = Conference, rel = descensos directos, po = promoción de descenso.
-// tb: 'h2h' = enfrentamiento directo primero (LaLiga, Serie A); 'gd' = diferencia de goles primero.
+// tb: orden de desempate (ver rankTable en el motor); decider = desempate en el campo por el título y el descenso (Serie A).
+// G = goles por partido de la liga (media de las últimas temporadas). aviso = algo que el modelo no puede tener en cuenta.
 export const LEAGUES = {
-  laliga: { slug: 'esp.1', name: 'LaLiga', country: 'ESP', second: 'esp.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'h2h', cupUel: true }, cup: 'copa' },
-  premier: { slug: 'eng.1', name: 'Premier League', country: 'ENG', second: 'eng.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'gd', cupUel: true } },
-  seriea: { slug: 'ita.1', name: 'Serie A', country: 'ITA', second: 'ita.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'h2h', cupUel: true } },
-  bundesliga: { slug: 'ger.1', name: 'Bundesliga', country: 'GER', second: 'ger.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 2, po: 1, tb: 'gd', cupUel: true } },
-  ligue1: { slug: 'fra.1', name: 'Ligue 1', country: 'FRA', second: 'fra.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 2, po: 1, tb: 'gd', cupUel: true } },
+  laliga: { G: 2.65, slug: 'esp.1', name: 'LaLiga', country: 'ESP', second: 'esp.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'h2h', cupUel: true }, cup: 'copa' },
+  premier: { G: 2.9, slug: 'eng.1', name: 'Premier League', country: 'ENG', second: 'eng.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'gd', cupUel: true },
+    aviso: 'El Manchester City está condenado por incumplir las normas financieras y ha recurrido. La sanción no se conoce, puede ser una resta de puntos muy grande y estas probabilidades no la incluyen.' },
+  seriea: { G: 2.6, slug: 'ita.1', name: 'Serie A', country: 'ITA', second: 'ita.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 3, po: 0, tb: 'h2h', decider: true, cupUel: true } },
+  bundesliga: { G: 3.2, slug: 'ger.1', name: 'Bundesliga', country: 'GER', second: 'ger.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 2, po: 1, tb: 'gd', cupUel: true } },
+  ligue1: { G: 2.85, slug: 'fra.1', name: 'Ligue 1', country: 'FRA', second: 'fra.2', rules: { ucl: 4, uel: 1, uecl: 1, rel: 2, po: 1, tb: 'gdh2h', cupUel: true } },
 };
 export const CFG = {
   copa: { slug: 'esp.copa_del_rey', name: 'Copa del Rey', country: 'ESP', league: 'laliga',
@@ -48,6 +51,9 @@ const NAME_ES = { 'Real Betis': 'Betis', 'Celta Vigo': 'Celta', 'Atlético Madri
   'TSG Hoffenheim': 'Hoffenheim', 'VfL Wolfsburg': 'Wolfsburgo', 'FC Cologne': 'Colonia', 'Hamburg SV': 'Hamburgo', '1. FC Union Berlin': 'Union Berlin', 'SC Paderborn 07': 'Paderborn',
   'FC Augsburg': 'Augsburgo', 'Eintracht Frankfurt': 'Eintracht', 'Paris Saint-Germain': 'PSG', 'Marseille': 'Marsella', 'AS Monaco': 'Mónaco', 'Stade Rennais': 'Rennes',
   'AJ Auxerre': 'Auxerre', 'Le Havre AC': 'Le Havre', 'Nice': 'Niza', 'Strasbourg': 'Estrasburgo', 'Toulouse': 'Toulouse' };
+// Elo de cada equipo al empezar la temporada (robot/elo-base.mjs lo calcula una vez al año)
+const ELO_BASE = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(new URL('./elo-base.json', import.meta.url), 'utf8'))).filter(([k]) => k[0] === 't').map(([k, v]) => [k.slice(1), v[0]]));
+const BASE_TIER = { 1: 1640, 2: 1490, 3: 1380 };         // equipos que no están en ese fichero
 const es = n => NAME_ES[n] || n;
 const norm = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 const STOP = new Set(['real', 'club', 'cf', 'fc', 'cd', 'ud', 'sd', 'rcd', 'ad', 'de', 'la', 'el', 'sad', 'cp', 'ce', 'rc', 'ca', 'atletico', 'deportivo', 'sporting', 'racing']);
@@ -67,6 +73,7 @@ function espnOdds(c) {
   if (v[1] == null && o.drawOdds && o.drawOdds.moneyLine != null) v[1] = american(o.drawOdds.moneyLine);
   return v.every(Boolean) ? { dec: v.map(x => Math.round(x * 100) / 100), p: devig(v), prov: (o.provider || {}).name || 'ESPN' } : null;
 }
+const NOT_PLAYED = new Set(['STATUS_POSTPONED', 'STATUS_CANCELED', 'STATUS_ABANDONED', 'STATUS_SUSPENDED']);
 const scoreOf = x => x == null ? null : typeof x === 'object' ? (x.displayValue ?? x.value) : x;
 function evOf(e) {
   const c = e.competitions[0], st = c.status || e.status || {}, ty = st.type || {};
@@ -74,7 +81,7 @@ function evOf(e) {
   const state = ty.state || (ty.completed ? 'post' : 'pre');
   const pen = H && A && H.shootoutScore != null && A.shootoutScore != null ? [+H.shootoutScore, +A.shootoutScore] : null;
   return { id: e.id, date: e.date, h: H.team.id, a: A.team.id, hn: H.team.displayName, an: A.team.displayName,
-    st: ty.name === 'STATUS_POSTPONED' || ty.name === 'STATUS_CANCELED' ? 'pre' : state, stn: ty.name,
+    st: NOT_PLAYED.has(ty.name) ? 'pre' : state, stn: ty.name,
     hg: state === 'pre' ? null : +scoreOf(H.score) || 0, ag: state === 'pre' ? null : +scoreOf(A.score) || 0,
     min: state === 'in' ? parseInt(st.displayClock) || 0 : null, hw: !!H.winner, aw: !!A.winner, pen,
     note: (c.notes || []).map(n => n.headline).filter(Boolean).join(' · '), odds: espnOdds(c),
@@ -116,7 +123,7 @@ export function matchElo(name, list) {
 // ---- la temporada de LaLiga: calendario completo (por equipo) + directo y cuotas (por día)
 // prevLg: lo último publicado de esa liga. El calendario completo (2 consultas por equipo) se relee cada 6 h;
 // entre medias basta con el marcador de los días cercanos.
-const evFromFix = f => ({ id: f.id, date: f.date, h: f.h, a: f.a, st: f.st, hg: f.hg, ag: f.ag, min: f.min, odds: f.odds ? { p: f.odds, dec: f.dec } : null });
+const evFromFix = f => ({ id: f.id, date: f.date, h: f.h, a: f.a, st: f.st, hg: f.hg, ag: f.ag, min: f.min, odds: f.odds ? { p: f.odds, dec: f.dec } : null, oc: f.oc });
 async function leagueData(cfg, now, prevLg) {
   const st = await standings(cfg.slug);
   const evs = new Map();
@@ -134,6 +141,9 @@ async function leagueData(cfg, now, prevLg) {
   const days = new Set(); for (let k = -1; k <= 7; k++) days.add(ymd(now + k * 864e5));
   for (const v of evs.values()) if (v.st === 'in' || (v.st === 'pre' && Date.parse(v.date) < now)) days.add(ymd(Date.parse(v.date)));
   await Promise.all([...days].map(async d => { try { for (const v of await scoreboard(cfg.slug, d)) evs.set(v.id, { ...evs.get(v.id), ...v }); } catch (e) { } }));
+  // oc: última cuota vista antes de empezar; ESPN la borra al acabar el partido, así que se conserva de lo ya publicado
+  const old = new Map(((prevLg && prevLg.fixtures) || []).map(f => [f.id, f.odds || f.oc]));
+  for (const v of evs.values()) v.oc = v.st === 'pre' ? null : old.get(v.id) || v.oc || (v.odds && v.odds.p) || null;
   return { st, evs: [...evs.values()], full };
 }
 
@@ -143,7 +153,7 @@ async function cupData(cfg) {
   for (const rd of cfg.rounds) for (const [a, b] of rd.win) { for (let t = Date.parse(a); t <= Date.parse(b); t += 864e5) dates.add(ymd(t)); }
   await Promise.all([...dates].map(async d => { try { for (const v of await scoreboard(cfg.slug, d)) evs.set(v.id, v); } catch (e) { } }));
   const rounds = cfg.rounds.map((rd, k) => {
-    const legs = rd.win.map(([a, b]) => [...evs.values()].filter(v => v.date >= a && v.date <= b + 'T23:59'));
+    const legs = rd.win.map(([a, b]) => [...evs.values()].filter(v => v.date >= a && v.date <= b + 'T23:59').sort((x, y) => x.date.localeCompare(y.date) || String(x.id).localeCompare(String(y.id))));   // orden fijo: si no, cambia la firma en cada vuelta
     const ties = [];
     for (const e of legs[0] || []) {
       const t = { h: e.h, a: e.a, legs: [e] };
@@ -158,13 +168,14 @@ async function cupData(cfg) {
   return rounds;
 }
 
+const MODEL_V = 2;                                       // subir al cambiar el modelo: obliga a recalcular lo publicado
 const sha = o => crypto.createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 16);
 const r4 = x => Math.round(x * 1e4) / 1e4;
 const madridDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(t));
 
 // prev = { laliga, premier, …, copa } (lo último publicado) para conservar el historial y no recalcular si nada cambió
 // pEps = { ESP: prob, ENG: prob, … } de ganar la plaza extra de Champions (de sim-eps.json)
-export async function runNacional({ prev = {}, pEps = {}, N = 20000, force = false, log = console.log, only = null } = {}) {
+export async function runNacional({ prev = {}, pEps = {}, N = 40000, force = false, log = console.log, only = null } = {}) {
   const now = Date.now(), C = CFG.copa, out = {};
   const keys = Object.keys(LEAGUES).filter(k => !only || only.includes(k));
   const LD = {}, SEG = {};
@@ -189,30 +200,41 @@ export async function runNacional({ prev = {}, pEps = {}, N = 20000, force = fal
       const m = matchElo(t.name, lst); if (m) elo[id] = Math.round(m.elo); else { elo[id] = Math.round(low); eloMiss.push(t.name); }
     }
   } else {
-    const games = [];
+    const games = [], start = Object.fromEntries([...all.keys()].map(id => [id, ELO_BASE[id] ?? BASE_TIER[tier(id)]]));
     for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) if (v.st === 'post') games.push({ h: v.h, a: v.a, hg: v.hg, ag: v.ag, date: v.date });
+    // los de Segunda que siguen en la Copa: sus partidos de liga de esta temporada
+    const seen = new Set();
+    await Promise.all([...cupTeams.keys()].filter(id => tier(id) === 2).map(async id => {
+      const j = await getJ(`${ESPN}${LEAGUES.laliga.second}/teams/${id}/schedule`).catch(() => ({}));
+      for (const v of (j.events || []).map(evOf)) if (v.st === 'post' && !seen.has(v.id)) { seen.add(v.id); for (const x of [v.h, v.a]) start[x] ??= ELO_BASE[x] ?? BASE_TIER[2]; games.push(v); }
+    }));
     for (const rd of rounds) for (const t of rd.ties) for (const e of t.legs) if (e.st === 'post') games.push({ h: e.h, a: e.a, hg: e.hg, ag: e.ag, date: e.date, neutral: rd.neutral });
-    const own = ownElo([...all.keys()].map(id => ({ code: id, tier: tier(id) })), games);
-    for (const k of keys) for (const s of (SEG[k] || [])) if (all.has(s.id)) own[s.id] = 1520 + 150 * ((s.pts / Math.max(1, s.pj)) - 1.4);  // Segunda: por puntos por partido
-    for (const id of all.keys()) elo[id] = Math.round(own[id] ?? 1380);
+    const own = ownElo(start, games);
+    for (const id of all.keys()) elo[id] = Math.round(own[id]);
   }
   if (eloMiss.length) log('Sin Elo en ClubElo (uso la base de su categoría): ' + eloMiss.join(', '));
   // corrección por el mercado: cuotas de los partidos pendientes de liga y copa
   const mkt = [];
-  for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) if (v.st === 'pre' && v.odds) mkt.push({ h: v.h, a: v.a, p: v.odds.p });
+  for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) {
+    // cuotas de los partidos que vienen y las de cierre de los últimos dos meses, que pesan la mitad cada tres semanas
+    const age = (now - Date.parse(v.date)) / 864e5, p = v.st === 'pre' ? v.odds && v.odds.p : v.oc;
+    if (p && age < 60) mkt.push({ h: v.h, a: v.a, p, w: v.st === 'pre' ? 1 : .5 ** (Math.max(0, age) / 21) });
+  }
   rounds.forEach(rd => rd.ties.forEach(t => t.legs.forEach(e => { if (e.st === 'pre' && e.odds) mkt.push({ h: e.h, a: e.a, p: e.odds.p, neutral: rd.neutral }); })));
-  const elo0 = { ...elo }, M = marketElo(elo0, mkt), eloMkt = M.n;
+  const elo0 = { ...elo }, M = marketElo(elo0, mkt);
   Object.assign(elo, M.elo);
-  if (eloMkt) log(`Elo corregido con las cuotas de ${eloMkt} partidos`);
+  const nMkt = ids => mkt.filter(g => ids.has(g.h) || ids.has(g.a)).length;   // cuántas cuotas tocan a estos equipos
+  if (M.n) log(`Elo corregido con las cuotas de ${M.n} partidos`);
 
   // ---- Copa del Rey
+  const eloMktC = nMkt(new Set(cupTeams.keys()));
   const cTeams = [...cupTeams.values()].map(t => ({ code: t.id, name: es(t.name), elo: elo[t.id], elo0: elo0[t.id], tier: tier(t.id), logo: t.logo }));
   const Cin = { teams: cTeams, rounds: rounds.map(rd => ({ ...rd, ties: rd.ties.map(t => ({ h: t.h, a: t.a, winner: t.winner || null, legs: t.legs.map(e => ({ st: e.st, hg: e.hg, ag: e.ag, min: e.min, pen: e.pen, date: e.date, odds: e.odds && e.odds.p })) })) })) };
-  const cSig = sha({ Cin, eloSrc, eloMkt });
+  const cSig = sha({ Cin, eloSrc, eloMkt: eloMktC, mv: MODEL_V });
   let copa = prev.copa;
   if (cTeams.length && (force || !copa || copa.sig !== cSig)) {
-    const S = simCup(Cin, { N: N * 2 });
-    copa = { v: 1, sig: cSig, ts: new Date(now).toISOString(), name: C.name, eloSrc, eloDate, eloMkt, N: S.N, teams: cTeams.map((t, i) => ({ ...t, reach: S.teams[i].reach.map(r4) })),
+    const S = simCup(Cin, { N });
+    copa = { v: 1, sig: cSig, ts: new Date(now).toISOString(), name: C.name, eloSrc, eloDate, eloMkt: eloMktC, N: S.N, teams: cTeams.map((t, i) => ({ ...t, reach: S.teams[i].reach.map(r4) })),
       rounds: rounds.map(rd => ({ name: rd.name, legs: rd.legs, neutral: rd.neutral, ties: rd.ties.map(t => ({ h: t.h, a: t.a, winner: t.winner || null, ph: r4((S.ties.find(x => x.h === t.h && x.a === t.a) || { ph: t.winner ? +(t.winner === t.h) : NaN }).ph),
         legs: t.legs.map(e => ({ id: e.id, date: e.date, st: e.st, hg: e.hg, ag: e.ag, min: e.min, pen: e.pen, note: e.note, odds: e.odds })) })) })),
       r1: S.r1, champ: Object.fromEntries(Object.entries(S.champ).map(([k, v]) => [k, r4(v)])) };
@@ -223,27 +245,31 @@ export async function runNacional({ prev = {}, pEps = {}, N = 20000, force = fal
   // ---- ligas
   for (const key of keys) {
     const L = LEAGUES[key], ld = LD[key]; if (!ld) { out[key] = prev[key] || null; continue; }
-    const teams = ld.st.map(t => ({ code: t.id, name: es(t.name), short: t.short, abbr: t.abbr, logo: t.logo, elo: elo[t.id], elo0: elo0[t.id] }));
+    const played = {}; for (const v of ld.evs) if (v.st === 'post') for (const [t, x, y] of [[v.h, v.hg, v.ag], [v.a, v.ag, v.hg]]) { const q = played[t] ??= { pj: 0, pts: 0 }; q.pj++; q.pts += x > y ? 3 : x === y ? 1 : 0; }
+    // sanción de puntos: lo que falta en la clasificación oficial con los mismos partidos jugados
+    const anyLive = ld.evs.some(v => v.st === 'in'), old = Object.fromEntries(((prev[key] || {}).teams || []).map(t => [t.code, t.ded || 0]));
+    const ded = t => { const q = played[t.id] || { pj: 0, pts: 0 }; return !anyLive && q.pj === t.pj ? Math.max(0, q.pts - t.pts) : old[t.id] || 0; };
+    const teams = ld.st.map(t => ({ ded: ded(t), code: t.id, name: es(t.name), short: t.short, abbr: t.abbr, logo: t.logo, elo: elo[t.id], elo0: elo0[t.id] }));
     const fixtures = ld.evs.filter(v => teams.some(t => t.code === v.h) && teams.some(t => t.code === v.a))
-      .map(v => ({ id: v.id, date: v.date, h: v.h, a: v.a, st: v.st, hg: v.hg, ag: v.ag, min: v.min, odds: v.odds && v.st !== 'post' ? v.odds.p : null, dec: v.odds && v.st !== 'post' ? v.odds.dec : null }))
+      .map(v => ({ id: v.id, date: v.date, h: v.h, a: v.a, st: v.st, hg: v.hg, ag: v.ag, min: v.min, odds: v.odds && v.st !== 'post' ? v.odds.p : null, dec: v.odds && v.st !== 'post' ? v.odds.dec : null, oc: v.oc || undefined }))
       .sort((x, y) => x.date.localeCompare(y.date));
-    const Lg = { teams, fixtures, rules: L.rules };
+    const Lg = { teams, fixtures, rules: L.rules, prm: { G: L.G } }, eloMkt = nMkt(new Set(teams.map(t => t.code)));
     const cupP = L.cup === 'copa' && copa && copa.champ ? copa.champ : null;
     const pe = pEps && pEps[L.country] != null ? pEps[L.country] : (prev[key] && prev[key].pEps) || 0;
     const extra = { pEps: pe, cup: cupP };
-    const lSig = sha({ fixtures: fixtures.map(f => [f.id, f.st, f.hg, f.ag, f.min && Math.floor(f.min / 5), f.odds && f.odds.map(x => x.toFixed(2))]), elo: teams.map(t => t.elo), extra, r: L.rules });
+    const lSig = sha({ fixtures: fixtures.map(f => [f.id, f.st, f.hg, f.ag, f.min && Math.floor(f.min / 5), f.odds && f.odds.map(x => x.toFixed(2))]), elo: teams.map(t => [t.elo, t.ded]), extra, r: L.rules, G: L.G, aviso: L.aviso, mv: MODEL_V });
     let lg = prev[key];
     if (force || !lg || lg.sig !== lSig) {
       const t0 = Date.now(), S = simLeague(Lg, extra, { N }, { watch: 12 });
       const lt = likelyTable(Lg), sc = schedule(Lg), mp = matchProbs(Lg);
       const dec = ['champ', 'ucl', 'eur', 'rel'].map((k, g) => decisive(S, g).slice(0, 3).map(d => ({ h: d.h, a: d.a, date: d.date, swing: r4(d.swing), who: d.who >= 0 ? teams[d.who].code : null })));
       const live = fixtures.some(f => f.st === 'in');
-      // historial diario (una foto por día de Madrid, la última del día gana) para la evolución
-      const day = madridDay(now), hist = ((lg && lg.hist) || []).filter(h => h.d !== day);
+      // historial diario; empieza de cero al cambiar el modelo, para no pintar un salto que no viene de los resultados (una foto por día de Madrid, la última del día gana) para la evolución
+      const day = madridDay(now), hist = ((lg && lg.mv === MODEL_V && lg.hist) || []).filter(h => h.d !== day);
       hist.push({ d: day, t: Object.fromEntries(S.teams.map(t => [t.code, [r4(t.champ), r4(t.ucl), r4(t.eur), r4(t.rel), Math.round(t.xp * 10) / 10]])) });
       while (hist.length > 400) hist.shift();
-      lg = { v: 1, key, sig: lSig, ts: new Date(now).toISOString(), full: ld.full, name: L.name, country: L.country, rules: L.rules, eloSrc, eloDate, eloMkt, N: S.N, secs: (Date.now() - t0) / 1000, live, pEps: pe,
-        cup: cupP ? Object.fromEntries(Object.entries(cupP).filter(([k]) => teams.some(t => t.code === k))) : null,
+      lg = { v: 1, mv: MODEL_V, key, sig: lSig, ts: new Date(now).toISOString(), full: ld.full, name: L.name, country: L.country, rules: L.rules, prm: Lg.prm, aviso: L.aviso || null, eloSrc, eloDate, eloMkt, N: S.N, secs: (Date.now() - t0) / 1000, live, pEps: pe,
+        cup: cupP,
         teams: teams.map((t, i) => { const s = S.teams[i], c = sc[i]; return { ...t, xp: Math.round(s.xp * 10) / 10, xgd: Math.round(s.xgd * 10) / 10, pos: s.pos.map(r4), best: s.best,
           champ: r4(s.champ), ucl: r4(s.ucl), uel: r4(s.uel), uecl: r4(s.uecl), eur: r4(s.eur), rel: r4(s.rel), po: r4(s.po), left: c.left, opp: Math.round(c.opp), xpLeft: Math.round(c.xpLeft * 10) / 10 }; }),
         fixtures, mp: mp.map(m => ({ h: m.h, a: m.a, p: m.p.map(r4), src: m.src })),
@@ -262,7 +288,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dir = process.env.OUT_DIR || 'web/datos'; fs.mkdirSync(dir, { recursive: true });
   const rd = f => { try { return JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { return null; } };
   const prev = Object.fromEntries([...Object.keys(LEAGUES), 'copa'].map(k => [k, rd(`nac-${k}.json`)]));
-  const o = await runNacional({ prev, pEps: process.env.P_EPS ? JSON.parse(process.env.P_EPS) : {}, N: +(process.env.N || 20000), force: true });
+  const o = await runNacional({ prev, pEps: process.env.P_EPS ? JSON.parse(process.env.P_EPS) : {}, N: +(process.env.N || 40000), force: true });
   for (const [k, v] of Object.entries(o)) if (v) fs.writeFileSync(path.join(dir, `nac-${k}.json`), JSON.stringify(v));
   console.log('Escrito en', dir);
 }
