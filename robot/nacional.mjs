@@ -2,6 +2,7 @@
 // Lee ESPN (calendario, resultados, directo y cuotas de DraftKings) y ClubElo (Elo de cada equipo),
 // simula con web/nac/motor.js (el mismo código que usa la web) y devuelve datos/nac-laliga.json y datos/nac-copa.json.
 import crypto from 'node:crypto';
+import { closingOdds, matchTeams, oddsByPair } from './cuotas.mjs';
 import fs from 'node:fs';
 import { simLeague, simCup, likelyTable, schedule, matchProbs, decisive, devig, ownElo, tableNow, marketElo, } from '../web/nac/motor.js';
 
@@ -52,7 +53,9 @@ const NAME_ES = { 'Real Betis': 'Betis', 'Celta Vigo': 'Celta', 'Atlético Madri
   'FC Augsburg': 'Augsburgo', 'Eintracht Frankfurt': 'Eintracht', 'Paris Saint-Germain': 'PSG', 'Marseille': 'Marsella', 'AS Monaco': 'Mónaco', 'Stade Rennais': 'Rennes',
   'AJ Auxerre': 'Auxerre', 'Le Havre AC': 'Le Havre', 'Nice': 'Niza', 'Strasbourg': 'Estrasburgo', 'Toulouse': 'Toulouse' };
 // Elo de cada equipo al empezar la temporada (robot/elo-base.mjs lo calcula una vez al año)
-const ELO_BASE = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(new URL('./elo-base.json', import.meta.url), 'utf8'))).filter(([k]) => k[0] === 't').map(([k, v]) => [k.slice(1), v[0]]));
+const BASE = JSON.parse(fs.readFileSync(new URL('./elo-base.json', import.meta.url), 'utf8')), BASE_T = Object.entries(BASE).filter(([k]) => k[0] === 't').map(([k, v]) => [k.slice(1), v]);
+const ELO_BASE = Object.fromEntries(BASE_T.map(([id, v]) => [id, v[0]]));
+const FD_NAMES = Object.fromEntries(BASE_T.filter(([, v]) => v[2]).map(([id, v]) => [v[2], id]));   // nombre en football-data -> id de ESPN
 const BASE_TIER = { 1: 1640, 2: 1490, 3: 1380 };         // equipos que no están en ese fichero
 const es = n => NAME_ES[n] || n;
 const norm = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -124,13 +127,20 @@ export function matchElo(name, list) {
 // prevLg: lo último publicado de esa liga. El calendario completo (2 consultas por equipo) se relee cada 6 h;
 // entre medias basta con el marcador de los días cercanos.
 const evFromFix = f => ({ id: f.id, date: f.date, h: f.h, a: f.a, st: f.st, hg: f.hg, ag: f.ag, min: f.min, odds: f.odds ? { p: f.odds, dec: f.dec } : null, oc: f.oc });
-async function leagueData(cfg, now, prevLg) {
+async function addClosing(slug, evs, log) {         // pone en cada partido jugado (oc) la cuota de cierre de football-data; si falla, se queda lo que hubiera
+  try {
+    const rows = await closingOdds(slug, BASE.season), odds = oddsByPair(rows, matchTeams(rows, evs, FD_NAMES)); let n = 0;
+    for (const v of evs) { const p = odds.get(v.h + '|' + v.a); if (p) { v.oc = p.map(r4); n++; } }
+    log(`${slug}: cuotas de cierre de ${n} de ${evs.length} partidos`);
+  } catch (e) { log(`${slug}: sin cuotas de cierre (${e.message})`); }
+}
+async function leagueData(cfg, now, prevLg, log) {
   const st = await standings(cfg.slug);
-  const evs = new Map();
-  let full = prevLg && prevLg.full && now - Date.parse(prevLg.full) < 6 * 3600e3 && prevLg.fixtures && prevLg.fixtures.length ? prevLg.full : null;
+  const evs = new Map(); let fresh = false;
+  let full = prevLg && prevLg.mv === MODEL_V && prevLg.full && now - Date.parse(prevLg.full) < 6 * 3600e3 && prevLg.fixtures && prevLg.fixtures.length ? prevLg.full : null;
   if (full) for (const f of prevLg.fixtures) evs.set(f.id, evFromFix(f));
   else {
-    full = new Date(now).toISOString();
+    full = new Date(now).toISOString(); fresh = true;
     for (let i = 0; i < st.length; i += 5) await Promise.all(st.slice(i, i + 5).map(async t => {
       for (const q of ['', '?fixture=true']) {
         try { const j = await getJ(`${ESPN}${cfg.slug}/teams/${t.id}/schedule${q}`); for (const e of j.events || []) { const v = evOf(e); if (!evs.has(v.id) || v.st !== 'pre') evs.set(v.id, { ...evs.get(v.id), ...v }); } } catch (e) { /* un equipo sin calendario no para todo */ }
@@ -144,6 +154,7 @@ async function leagueData(cfg, now, prevLg) {
   // oc: última cuota vista antes de empezar; ESPN la borra al acabar el partido, así que se conserva de lo ya publicado
   const old = new Map(((prevLg && prevLg.fixtures) || []).map(f => [f.id, f.odds || f.oc]));
   for (const v of evs.values()) v.oc = v.st === 'pre' ? null : old.get(v.id) || v.oc || (v.odds && v.odds.p) || null;
+  if (fresh) await addClosing(cfg.slug, [...evs.values()].filter(v => v.st === 'post'), log);   // y las de cierre de muchas casas, que son mejores
   return { st, evs: [...evs.values()], full };
 }
 
@@ -168,7 +179,7 @@ async function cupData(cfg) {
   return rounds;
 }
 
-const MODEL_V = 2;                                       // subir al cambiar el modelo: obliga a recalcular lo publicado
+const MODEL_V = 3;                                       // subir al cambiar el modelo: obliga a recalcular lo publicado
 const sha = o => crypto.createHash('sha1').update(JSON.stringify(o)).digest('hex').slice(0, 16);
 const r4 = x => Math.round(x * 1e4) / 1e4;
 const madridDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(t));
@@ -179,7 +190,7 @@ export async function runNacional({ prev = {}, pEps = {}, N = 40000, force = fal
   const now = Date.now(), C = CFG.copa, out = {};
   const keys = Object.keys(LEAGUES).filter(k => !only || only.includes(k));
   const LD = {}, SEG = {};
-  await Promise.all(keys.map(async k => { try { LD[k] = await leagueData(LEAGUES[k], now, prev[k]); } catch (e) { log(`${LEAGUES[k].name}: ESPN falló (${e.message})`); } }));
+  await Promise.all(keys.map(async k => { try { LD[k] = await leagueData(LEAGUES[k], now, prev[k], log); } catch (e) { log(`${LEAGUES[k].name}: ESPN falló (${e.message})`); } }));
   await Promise.all(keys.map(async k => { SEG[k] = await standings(LEAGUES[k].second).catch(() => []); }));
   const rounds = await cupData(C);
   const tierOf = {};
@@ -201,13 +212,15 @@ export async function runNacional({ prev = {}, pEps = {}, N = 40000, force = fal
     }
   } else {
     const games = [], start = Object.fromEntries([...all.keys()].map(id => [id, ELO_BASE[id] ?? BASE_TIER[tier(id)]]));
-    for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) if (v.st === 'post') games.push({ h: v.h, a: v.a, hg: v.hg, ag: v.ag, date: v.date });
+    for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) if (v.st === 'post') games.push({ h: v.h, a: v.a, hg: v.hg, ag: v.ag, date: v.date, p: v.oc });
     // los de Segunda que siguen en la Copa: sus partidos de liga de esta temporada
-    const seen = new Set();
+    const seen = new Map();
     await Promise.all([...cupTeams.keys()].filter(id => tier(id) === 2).map(async id => {
       const j = await getJ(`${ESPN}${LEAGUES.laliga.second}/teams/${id}/schedule`).catch(() => ({}));
-      for (const v of (j.events || []).map(evOf)) if (v.st === 'post' && !seen.has(v.id)) { seen.add(v.id); for (const x of [v.h, v.a]) start[x] ??= ELO_BASE[x] ?? BASE_TIER[2]; games.push(v); }
+      for (const v of (j.events || []).map(evOf)) if (v.st === 'post' && !seen.has(v.id)) { seen.set(v.id, v); for (const x of [v.h, v.a]) start[x] ??= ELO_BASE[x] ?? BASE_TIER[2]; }
     }));
+    if (seen.size) await addClosing(LEAGUES.laliga.second, [...seen.values()], log);
+    for (const v of seen.values()) games.push({ h: v.h, a: v.a, hg: v.hg, ag: v.ag, date: v.date, p: v.oc });
     for (const rd of rounds) for (const t of rd.ties) for (const e of t.legs) if (e.st === 'post') games.push({ h: e.h, a: e.a, hg: e.hg, ag: e.ag, date: e.date, neutral: rd.neutral });
     const own = ownElo(start, games);
     for (const id of all.keys()) elo[id] = Math.round(own[id]);
@@ -215,11 +228,7 @@ export async function runNacional({ prev = {}, pEps = {}, N = 40000, force = fal
   if (eloMiss.length) log('Sin Elo en ClubElo (uso la base de su categoría): ' + eloMiss.join(', '));
   // corrección por el mercado: cuotas de los partidos pendientes de liga y copa
   const mkt = [];
-  for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) {
-    // cuotas de los partidos que vienen y las de cierre de los últimos dos meses, que pesan la mitad cada tres semanas
-    const age = (now - Date.parse(v.date)) / 864e5, p = v.st === 'pre' ? v.odds && v.odds.p : v.oc;
-    if (p && age < 60) mkt.push({ h: v.h, a: v.a, p, w: v.st === 'pre' ? 1 : .5 ** (Math.max(0, age) / 21) });
-  }
+  for (const k of keys) for (const v of ((LD[k] || {}).evs || [])) if (v.st === 'pre' && v.odds) mkt.push({ h: v.h, a: v.a, p: v.odds.p });   // las de los ya jugados cuentan en el Elo propio
   rounds.forEach(rd => rd.ties.forEach(t => t.legs.forEach(e => { if (e.st === 'pre' && e.odds) mkt.push({ h: e.h, a: e.a, p: e.odds.p, neutral: rd.neutral }); })));
   const elo0 = { ...elo }, M = marketElo(elo0, mkt);
   Object.assign(elo, M.elo);

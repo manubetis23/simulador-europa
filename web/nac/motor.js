@@ -59,7 +59,7 @@ export function oddsLam(p) {
 // rules = { ucl:4, uel:1, uecl:1, rel:3, relpo:0, tb:'h2h'|'gd'|'gdh2h', cupUel:true, decider:true si el título y el último puesto de descenso empatados a puntos se juegan en un desempate (Serie A) }
 // extra = { pEps: probabilidad de plaza extra de Champions para el país, cup: {code: prob de ganar la copa} }
 // L.prm puede cambiar los parámetros de una liga (por ejemplo sus goles por partido, G)
-export const DEF_PRM = { N: 20000, sd: 45, K: 18, hfa: 50, G: 2.7 };
+export const DEF_PRM = { N: 20000, sd: 45, K: 10, hfa: 40, G: 2.7 };
 const prmOf = (L, p) => ({ ...DEF_PRM, ...(L.prm || {}), ...p });
 
 export function prepLeague(L) {
@@ -316,12 +316,14 @@ export function simCup(C, prm0 = {}, opt = {}) {
 }
 
 // ---------- Elo propio (respaldo si no se puede leer ClubElo)
-// Cada equipo empieza la temporada con el Elo que traía de las cuatro anteriores (robot/elo-base.json) y se mueve con cada resultado.
-// Parámetros elegidos con los partidos de las cinco ligas de 2023-24 a 2026-27 (menor error de las probabilidades 1X2).
-export const ELO_PRM = { K: 18, hfa: 50, carry: .9 };
+// Cada equipo empieza la temporada con el Elo que traía de las cuatro anteriores (robot/elo-base.json) y se mueve con cada partido.
+// Con cuotas de cierre (g.p), manda el mercado: el Elo se acerca un 30% (m) a la diferencia que daban las casas y el resultado cuenta poco (Kp).
+// Sin cuotas, se mueve solo por el resultado (K). Parámetros elegidos con las cinco ligas de 2023-24 y 2024-25 y comprobados con las dos siguientes.
+export const ELO_PRM = { K: 18, Kp: 4, m: .3, hfa: 40, carry: 1 };
+export const oddsDiff = p => { const e = Math.min(.97, Math.max(.03, p[0] + p[1] / 2)); return 400 * Math.log10(e / (1 - e)); };   // diferencia de Elo (con campo) que dan unas cuotas
 export function eloStep(r, g) {                   // un partido: mueve r[g.h] y r[g.a]
   const x = +g.hg, y = +g.ag, sc = x > y ? 1 : x === y ? .5 : 0, gm = .95 * Math.sqrt(Math.max(1, Math.abs(x - y)));
-  const dl = ELO_PRM.K * gm * (sc - we(r[g.h] - r[g.a] + (g.neutral ? 0 : ELO_PRM.hfa))); r[g.h] += dl; r[g.a] -= dl;
+  const d = r[g.h] - r[g.a] + (g.neutral ? 0 : ELO_PRM.hfa), dl = (g.p ? ELO_PRM.Kp : ELO_PRM.K) * gm * (sc - we(d)) + (g.p ? ELO_PRM.m * (oddsDiff(g.p) - d) : 0); r[g.h] += dl; r[g.a] -= dl;
 }
 export function ownElo(start, games) {
   const r = { ...start };
@@ -332,12 +334,11 @@ export function ownElo(start, games) {
 // ---------- Elo corregido por el mercado (como en la web de Europa)
 // Cada partido con cuotas da una diferencia de Elo «del mercado». Se busca el Elo que mejor cuadra a la vez con el Elo base
 // (desviación sdElo) y con esas diferencias (desviación sdMkt): ajuste bayesiano, el mercado pesa más cuanto más dudoso es el Elo.
-export function marketElo(elo, games, { hfa = DEF_PRM.hfa, sdElo = 60, sdMkt = 40 } = {}) {
+export function marketElo(elo, games, { hfa = DEF_PRM.hfa, sdElo = 40, sdMkt = 45 } = {}) {
   const r = { ...elo }, gs = games.filter(g => g.p && r[g.h] != null && r[g.a] != null).map(g => {
-    const e = Math.min(.97, Math.max(.03, g.p[0] + g.p[1] / 2)); return { ...g, w: (g.w ?? 1) / sdMkt ** 2, d: 400 * Math.log10(e / (1 - e)) - (g.neutral ? 0 : hfa) };
+    return { ...g, w: 1 / sdMkt ** 2, d: oddsDiff(g.p) - (g.neutral ? 0 : hfa) };
   });
   if (!gs.length) return { elo: r, n: 0 };
-  // g.w = peso del partido (1 = cuota de hoy; menos cuanto más vieja)
   const we1 = 1 / sdElo ** 2;
   for (let it = 0; it < 200; it++) {             // Gauss-Seidel sobre el sistema lineal
     for (const k in r) {
