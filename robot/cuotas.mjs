@@ -2,7 +2,7 @@
 import { devig } from '../web/nac/motor.js';
 
 const URL_FD = 'https://football-data.co.uk/mmz4281/';
-export const FD = { 'esp.1': 'SP1', 'esp.2': 'SP2', 'eng.1': 'E0', 'eng.2': 'E1', 'ita.1': 'I1', 'ita.2': 'I2', 'ger.1': 'D1', 'ger.2': 'D2', 'fra.1': 'F1', 'fra.2': 'F2' };
+export const FD = { 'esp.1': 'SP1', 'esp.2': 'SP2', 'eng.1': 'E0', 'eng.2': 'E1', 'eng.3': 'E2', 'eng.4': 'E3', 'eng.5': 'EC', 'ita.1': 'I1', 'ita.2': 'I2', 'ger.1': 'D1', 'ger.2': 'D2', 'fra.1': 'F1', 'fra.2': 'F2' };
 
 // partidos de una liga (slug de ESPN) y temporada (año de inicio): [{ day, h, a, hg, ag, p }], con los nombres de football-data
 export async function closingOdds(slug, year) {

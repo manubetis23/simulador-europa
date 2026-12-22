@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ligas y Copa del Rey · Simulador Europa</title>
-<meta name="description" content="Probabilidades de LaLiga, Premier, Serie A, Bundesliga, Ligue 1 y la Copa del Rey en directo: campeón, Champions, Europa, descenso y cada eliminatoria, con Elo y cuotas.">
+<title>Ligas y copas · Simulador Europa</title>
+<meta name="description" content="Probabilidades de LaLiga, Premier, Serie A, Bundesliga y Ligue 1, y de la Copa del Rey, FA Cup, Coppa Italia, DFB-Pokal y Coupe de France, en directo: campeón, Europa, descenso y cada eliminatoria, con Elo y cuotas.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0a7a46">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Simulador Europa">
-<meta property="og:title" content="LaLiga, Premier, Serie A, Bundesliga, Ligue 1 y Copa del Rey: probabilidades en directo">
-<meta property="og:description" content="Campeón, Champions, Europa y descenso de las grandes ligas, y quién gana la Copa del Rey, con Elo y cuotas.">
+<meta property="og:title" content="Las cinco grandes ligas y sus copas: probabilidades en directo">
+<meta property="og:description" content="Campeón, Champions, Europa y descenso de las grandes ligas, y quién gana cada copa, con Elo y cuotas.">
 <meta property="og:image" content="https://www.simuladoreuropa.com/og.png?v=2">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
@@ -160,7 +160,7 @@ footer{font-size:14px;color:var(--mut)}
 <div class="topbar"><div class="wrap">
   <a class="brand" href="/"><img src="/favicon.png" alt="">Simulador Europa</a>
   <nav class="comps" id="comps" aria-label="Competición">
-    <a href="/#ucl">Champions</a><a href="/#uel">Europa League</a><a href="/#uecl">Conference</a><a href="/#eps">Plazas extra</a><a href="#laliga" data-v="laliga">Ligas</a><a href="#copa" data-v="copa">Copa del Rey</a>
+    <a href="/#ucl">Champions</a><a href="/#uel">Europa League</a><a href="/#uecl">Conference</a><a href="/#eps">Plazas extra</a><a href="#laliga" data-v="laliga">Ligas</a><a href="#copa" data-v="copa">Copas</a>
   </nav>
   <span class="dot" id="dot" title="Estado de los datos"></span>
   <nav class="nav view laliga"><a href="#l-tabla">Clasificación</a><a href="#l-jornada">Partidos</a><a href="#l-decisivos">Decisivos</a><a href="#l-puntos">Puntos necesarios</a><a href="#l-probable">Resultado más probable</a><a href="#l-calendario">Calendario</a><a href="#l-evolucion">Evolución</a><a href="#l-modelo">Modelo</a></nav>
@@ -253,15 +253,16 @@ footer{font-size:14px;color:var(--mut)}
 <div class="view copa">
 <header class="hero band"><div class="wrap">
   <div class="head"><div>
-    <h1>Copa del Rey</h1>
-    <p class="sub">Quién pasa cada eliminatoria y quién la gana. Las rondas sin sortear se sortean en cada simulación, con la regla de la Copa: juega en casa el de categoría inferior.</p>
+    <h1 id="ctitle">Copa del Rey</h1>
+    <p class="sub">Quién pasa cada eliminatoria y quién la gana. <span id="cdesc"></span></p>
+    <nav class="ltabs" id="ctabs" aria-label="Copa"></nav>
     <div class="feed"><span class="chip off" id="cchip"><i></i>Cargando…</span></div>
   </div></div>
   <div class="panel"><div class="figs" id="cfigs"></div></div>
 </div></header>
 <section class="band sec" id="c-cuadro"><div class="wrap">
   <h2>Cuadro</h2>
-  <p class="note">Probabilidad de pasar cada eliminatoria. A partido único hasta cuartos; semifinales a ida y vuelta; final en La Cartuja.</p>
+  <p class="note">Probabilidad de pasar cada eliminatoria. <span id="cfmt"></span></p>
   <div class="bk" id="cbk"></div>
 </div></section>
 <section class="band sec" id="c-tabla"><div class="wrap">
@@ -271,8 +272,8 @@ footer{font-size:14px;color:var(--mut)}
 <section class="band sec" id="c-modelo"><div class="wrap">
   <h2>Cómo se calcula</h2>
   <ul class="note">
-    <li>Fuerza: el mismo Elo que en las ligas. A los equipos de Primera y Segunda RFEF se les da un Elo fijo por debajo de Segunda, porque no hay datos suficientes de cada uno.</li>
-    <li>Partido igualado tras 90 minutos: prórroga (un tercio de los goles esperados) y penaltis al 50%. En ida y vuelta cuenta el global.</li>
+    <li>Fuerza: el mismo Elo que en las ligas. Los equipos de categorías inferiores parten de la media de su categoría y se mueven con sus partidos de liga de esta temporada (y sus cuotas de cierre, donde las hay) y con los de la copa. Los de categorías sin datos en ESPN parten todos del mismo Elo, por debajo de la última categoría conocida.</li>
+    <li>Partido igualado tras 90 minutos: prórroga (un tercio de los goles esperados) y penaltis al 50%, o penaltis directos en las copas y rondas que no tienen prórroga. En ida y vuelta cuenta el global.</li>
     <li>Con cuotas de DraftKings el partido se juega con la probabilidad del mercado. En directo se simula lo que falta desde el marcador y el minuto.</li>
   </ul>
 </div></section>
@@ -297,34 +298,36 @@ const crest = (t, c = '') => t && t.logo ? `<img class="cr ${c}" src="${esc(t.lo
 const ZC = { ucl: 'var(--z-ucl)', uel: 'var(--z-uel)', uecl: 'var(--z-uecl)', rel: 'var(--z-rel)', po: 'var(--z-po)', none: 'var(--mut)' };
 
 // cabecera de tabla: entera, y corta en el móvil
-const SHORT = { 'Campeón': 'Camp.', Champions: 'Champ.', Descenso: 'Desc.', 'Desc. directo': 'Desc.', Cuartos: 'Cuart.', Semifinales: 'Semis', Partidos: 'PJ', 'Elo rival medio': 'Elo rival', 'Puntos esperados': 'Pts esp.' };
+const SHORT = { 'Campeón': 'Camp.', Champions: 'Champ.', Descenso: 'Desc.', 'Desc. directo': 'Desc.', Cuartos: 'Cuart.', Semifinales: 'Semis', Octavos: 'Oct.', Dieciseisavos: '16.º', 'Cuarta ronda': '4.ª r.', 'Tercera ronda': '3.ª r.', Partidos: 'PJ', 'Elo rival medio': 'Elo rival', 'Puntos esperados': 'Pts esp.' };
 const SH = l => SHORT[l] ? `<span class="hs">${l}</span><span class="xs">${SHORT[l]}</span>` : l;
 const LGS = { laliga: ['LaLiga', 'ESP', 'espana'], premier: ['Premier League', 'ENG', 'inglaterra'], seriea: ['Serie A', 'ITA', 'italia'], bundesliga: ['Bundesliga', 'GER', 'alemania'], ligue1: ['Ligue 1', 'FRA', 'francia'] };
-const LDATA = {};
-let LKEY = 'laliga', VIEW = 'laliga', ME = null, LG = null, CP = null, SIM = null, CALC = {}, CALCON = false, lastTs = {};
+const CUPS = { copa: 'Copa del Rey', facup: 'FA Cup', coppa: 'Coppa Italia', pokal: 'DFB-Pokal', cdf: 'Coupe de France' };
+const LDATA = {}, CDATA = {};
+let CKEY = 'copa', LKEY = 'laliga', VIEW = 'laliga', ME = null, LG = null, CP = null, SIM = null, CALC = {}, CALCON = false, lastTs = {};
 try { CALC = JSON.parse(sessionStorage.getItem('nac-calc') || '{}'); CALCON = sessionStorage.getItem('nac-calcon') === '1'; } catch (e) { }
 const saveCalc = () => { try { sessionStorage.setItem('nac-calc', JSON.stringify(CALC)); sessionStorage.setItem('nac-calcon', CALCON ? '1' : ''); } catch (e) { } };
 
 function route() {
   const [v, t] = location.hash.slice(1).split('/');
-  VIEW = v === 'copa' || v.startsWith('c-') ? 'copa' : 'laliga';
+  VIEW = CUPS[v] || v.startsWith('c-') ? 'copa' : 'laliga';
+  if (CUPS[v] && v !== CKEY) { CKEY = v; CP = CDATA[v] || null; }
   if (LGS[v] && v !== LKEY) { LKEY = v; LG = LDATA[v] || null; SIM = null; renderLaLiga.sort = null; $('lpick').length = 1; }
   document.body.classList.toggle('v-laliga', VIEW === 'laliga'); document.body.classList.toggle('v-copa', VIEW === 'copa');
   document.querySelectorAll('#comps a[data-v]').forEach(a => { if (a.dataset.v === VIEW) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (LGS[v] && LG) { const q = t ? LG.teams.find(x => SLUG(x.name) === t || x.code === t || SLUG(x.short || '') === t) : null; ME = q ? q.code : null; }
-  document.title = (VIEW === 'copa' ? 'Copa del Rey' : (ME && LG ? LG.teams.find(x => x.code === ME).name + ' · ' + LGS[LKEY][0] : LGS[LKEY][0])) + ' · Simulador Europa';
+  document.title = (VIEW === 'copa' ? CUPS[CKEY] : (ME && LG ? LG.teams.find(x => x.code === ME).name + ' · ' + LGS[LKEY][0] : LGS[LKEY][0])) + ' · Simulador Europa';
 }
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (/^[lc]-/.test(h)) { const el = $(h); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; } const k0 = LKEY; route(); if (VIEW === 'laliga' && (!LDATA[LKEY] || LKEY !== k0)) load(true); render(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (/^[lc]-/.test(h)) { const el = $(h); if (el) el.scrollIntoView({ behavior: 'smooth' }); return; } const k0 = LKEY, c0 = CKEY; route(); if ((VIEW === 'laliga' && (!LDATA[LKEY] || LKEY !== k0)) || (VIEW === 'copa' && (!CDATA[CKEY] || CKEY !== c0))) load(true); render(); scrollTo(0, 0); });
 document.addEventListener('click', e => { const a = e.target.closest('.nav a[href^="#"]'); if (!a) return; e.preventDefault(); const el = $(a.getAttribute('href').slice(1)); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
 async function getJ(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); }
 let ltimer = null;
 async function load(once) {
-  const base = 'datos/', key = LKEY;
-  const [l, c] = await Promise.allSettled([getJ(base + `nac-${key}.json?t=` + Date.now()), getJ(base + 'nac-copa.json?t=' + Date.now())]);
+  const base = 'datos/', key = LKEY, ck = CKEY;
+  const [l, c] = await Promise.allSettled([getJ(base + `nac-${key}.json?t=` + Date.now()), getJ(base + `nac-${ck}.json?t=` + Date.now())]);
   let ch = false;
   if (l.status === 'fulfilled' && l.value.ts !== lastTs[key]) { LDATA[key] = l.value; lastTs[key] = l.value.ts; if (key === LKEY) { LG = l.value; ch = true; } }
-  if (c.status === 'fulfilled' && c.value.ts !== lastTs.c) { CP = c.value; lastTs.c = CP.ts; ch = true; }
+  if (c.status === 'fulfilled' && c.value.ts !== lastTs['c:' + ck]) { CDATA[ck] = c.value; lastTs['c:' + ck] = c.value.ts; if (ck === CKEY) { CP = c.value; ch = true; } }
   if (!LG && !CP) { $('lchip').innerHTML = '<i></i>Sin datos todavía: el robot los calcula cada 15 minutos'; $('cchip').innerHTML = $('lchip').innerHTML; }
   if (ch) { route(); if (CALCON && Object.keys(CALC).length) await recompute(); else SIM = null; render(); }
   const live = (LG && LG.live) || (CP && CP.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
@@ -384,7 +387,7 @@ function renderLaLiga() {
   $('ltabs').innerHTML = Object.entries(LGS).map(([k, v]) => `<a href="#${k}"${k === LKEY ? ' aria-current="page"' : ''}>${v[0]}</a>`).join('');
   const pais = { ESP: 'España', ENG: 'Inglaterra', ITA: 'Italia', GER: 'Alemania', FRA: 'Francia' }[LG.country] || '', r = LG.rules, n = LG.teams.length;
   $('lmodtb').textContent = `Desempates de la ${LG.name}: puntos, ` + ({ h2h: 'enfrentamiento directo (puntos y diferencia de goles entre los empatados), diferencia de goles general y goles a favor', gdh2h: 'diferencia de goles, enfrentamiento directo y goles a favor' }[r.tb] || 'diferencia de goles, goles a favor y enfrentamiento directo') + '. El enfrentamiento directo solo cuenta cuando ya se han jugado los dos partidos.' + (r.decider ? ' El título y el último puesto de descenso empatados a puntos se deciden en un partido de desempate.' : '');
-  $('lmodeu').innerHTML = `Plazas europeas de ${pais} (aproximadas, según la lista de acceso de la UEFA): ${r.ucl} de Champions (${r.ucl + 1} si ${pais} gana la plaza extra por coeficiente, que sale de <a href="/#eps">Plazas extra</a>), una de Europa League para el ${r.ucl + 1}.º y otra para el campeón de copa, y una de Conference. ${LG.cup ? 'El campeón de la Copa del Rey sale de su simulación.' : 'La copa aún no se simula: se supone que la gana un equipo que ya va a Europa, así que su plaza pasa al siguiente de la tabla.'} Descienden ${r.rel}${r.po ? ` y el ${n - r.rel}.º juega la promoción` : ''}.`;
+  $('lmodeu').innerHTML = `Plazas europeas de ${pais} (aproximadas, según la lista de acceso de la UEFA): ${r.ucl} de Champions (${r.ucl + 1} si ${pais} gana la plaza extra por coeficiente, que sale de <a href="/#eps">Plazas extra</a>), una de Europa League para el ${r.ucl + 1}.º y otra para el campeón de copa, y una de Conference. ${LG.cup ? `El campeón de la ${esc(LG.cupName || 'copa')} sale de su simulación; si ya va a Europa por la liga, su plaza pasa al siguiente de la tabla, y si es de otra categoría se la queda él.` : 'La copa aún no se simula: se supone que la gana un equipo que ya va a Europa, así que su plaza pasa al siguiente de la tabla.'}${LG.country === 'ENG' ? ' La plaza de Conference de la Copa de la Liga no se simula: se supone que la gana un equipo que ya va a Europa.' : ''} Descienden ${r.rel}${r.po ? ` y el ${n - r.rel}.º juega la promoción` : ''}.`;
   $('lthr2h').textContent = `Para salvarse (${n - r.rel - (r.po || 0)}.º${r.po ? ', sin promoción' : ''})`;
   const key = renderLaLiga.sort || 'xp', rows = [...tm].sort((a, b) => key === 'pos' ? posNow[a.code].pos - posNow[b.code].pos : key === 'rel' || key === 'po' ? b[key] - a[key] || a.xp - b.xp : (b[key] - a[key]) || b.xp - a.xp);
   $('ltab').innerHTML = `<thead><tr>${cols.map(([k, l, c]) => `<th class="${c}${k === 'tm' ? ' l' : ''}" data-k="${k}"${k === key ? ' aria-sort="descending"' : ''}>${SH(l)}</th>`).join('')}</tr></thead><tbody>${rows.map(t => {
@@ -395,7 +398,7 @@ function renderLaLiga() {
   $('ltab').querySelectorAll('th').forEach(th => th.onclick = () => { const k = th.dataset.k; if (k === 'tm' || k === 'strip' || k === 'pj' || k === 'dg') return; renderLaLiga.sort = k === 'pts' ? 'pos' : k; renderLaLiga(); });
   $('lmeta').textContent = SIM ? 'Con tus resultados' : '';
   const cupTxt = LG.cup ? Object.entries(LG.cup).filter(([k]) => T(k)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${T(k).name} ${pc(v)}`).join(', ') : '';
-  $('lnote').innerHTML = `«Europa L.» incluye la plaza del campeón de copa${cupTxt ? ` (favoritos a la Copa: ${esc(cupTxt)}; <a href="#copa">ver la Copa</a>)` : ''}. Plaza extra de Champions para ${pais}: ${pc(LG.pEps || 0)}.${LG.country === 'FRA' ? ' El 4.º de Francia entra en la fase previa de la Champions, no en la fase liga.' : ''}`;
+  $('lnote').innerHTML = `«Europa L.» incluye la plaza del campeón de copa${cupTxt ? ` (favoritos a la ${esc(LG.cupName || 'copa')}: ${esc(cupTxt)}; <a href="#${LG.cupKey || 'copa'}">ver la copa</a>)` : ''}. Plaza extra de Champions para ${pais}: ${pc(LG.pEps || 0)}.${LG.country === 'FRA' ? ' El 4.º de Francia entra en la fase previa de la Champions, no en la fase liga.' : ''}`;
   $('laviso').hidden = !LG.aviso; $('laviso').textContent = LG.aviso || '';
   renderFix(); renderDec(); renderThr(); renderProb(); renderCal(); renderEvo();
 }
@@ -488,24 +491,36 @@ $('lpick').onchange = () => { location.hash = $('lpick').value ? LKEY + '/' + $(
 // ---------- Copa
 function renderCopa() {
   const C = CP, TT = c => C.teams.find(t => t.code === c), nr = C.rounds.length;
+  const tiers = C.tiers || ['Primera', 'Segunda', 'RFEF'], short = C.short || ['', '2.ª', 'RFEF'];
+  $('ctitle').textContent = C.name || CUPS[CKEY];
+  $('cdesc').textContent = C.desc || '';
+  $('cfmt').textContent = C.fmt || '';
+  $('ctabs').innerHTML = Object.entries(CUPS).map(([k, v]) => `<a href="#${k}"${k === CKEY ? ' aria-current="page"' : ''}>${v}</a>`).join('');
   chips('cchip', { ...C, live: C.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))) });
-  const fav = [...C.teams].sort((a, b) => b.reach[nr] - a.reach[nr]);
-  $('cfigs').innerHTML = fav.slice(0, 4).map((t, i) => `<div class="f1"><div class="big">${pc(t.reach[nr])}</div><div class="lb">${crest(t, 's')} ${NT(esc(t.name))}</div><div class="dl">${i === 0 ? 'Favorito a ganar la Copa' : `Final: ${pc(t.reach[nr - 1])}`}</div></div>`).join('');
-  const tieH = (rd, t) => {
-    const H = TT(t.h), A = TT(t.a), e = t.legs, ph = t.ph, w = t.winner;
-    const sc = side => e.map((l, i) => l.st === 'pre' ? '' : (side === 'h') === (i === 0) ? l.hg : l.ag).filter(x => x !== '').join(' · ') + (e[e.length - 1].pen ? ` <span class="src">(pen. ${side === 'h' ? (e.length === 1 ? e[0].pen[0] : e[1].pen[1]) : (e.length === 1 ? e[0].pen[1] : e[1].pen[0])})</span>` : '');
+  const fav = [...C.teams].sort((a, b) => b.reach[nr] - a.reach[nr] || b.reach[nr - 1] - a.reach[nr - 1]);
+  $('cfigs').innerHTML = fav.slice(0, 4).map((t, i) => `<div class="f1"><div class="big">${pc(t.reach[nr])}</div><div class="lb">${crest(t, 's')} ${NT(esc(t.name))}</div><div class="dl">${i === 0 ? 'Favorito a ganar la copa' : `Final: ${pc(t.reach[nr - 1])}`}</div></div>`).join('');
+  // un lado sin equipo: el ganador de un cruce de la ronda anterior (cuadro fijo)
+  const cands = (k, f) => { const p = C.rounds[k - 1] && C.rounds[k - 1].ties[f]; if (!p) return []; if (p.winner) return [p.winner]; return [...(p.h ? [p.h] : cands(k - 1, p.hf)), ...(p.a ? [p.a] : cands(k - 1, p.af))]; };
+  const from = (k, f) => { const c = cands(k, f).map(x => TT(x).name); return !c.length ? 'Por decidir' : c.length <= 3 ? c.slice(0, -1).join(', ') + ' o ' + c[c.length - 1] : `Del cruce ${f + 1} de ${C.rounds[k - 1].name.toLowerCase()}`; };
+  const tieH = (rd, t, k) => {
+    const H = t.h && TT(t.h), A = t.a && TT(t.a), e = t.legs, ph = t.ph, w = t.winner, lastE = e[e.length - 1];
+    const sc = side => e.map((l, i) => l.st === 'pre' ? '' : (side === 'h') === (i === 0) ? l.hg : l.ag).filter(x => x !== '').join(' · ') + (lastE && lastE.pen ? ` <span class="src">(pen. ${side === 'h' ? (e.length === 1 ? e[0].pen[0] : e[1].pen[1]) : (e.length === 1 ? e[0].pen[1] : e[1].pen[0])})</span>` : '');
     const live = e.some(l => l.st === 'in');
-    const row = (X, side, p) => `<div class="tr ${w ? (w === X.code ? 'w' : 'l') : ''}">${crest(X, 's')}<span class="n">${NT(esc(X.name))}${X.tier > 1 ? ` <span class="src">${X.tier === 2 ? '2.ª' : 'RFEF'}</span>` : ''}</span><b class="num">${sc(side)}</b><span class="num">${w ? '' : pc(p)}</span></div>`;
-    const meta = e.map((l, i) => `${rd.legs === 2 ? (i ? 'Vuelta ' : 'Ida ') : ''}${l.st === 'in' ? `<span class="pill live">${l.min || ''}′</span>` : l.st === 'post' ? 'Final' : fmtD(l.date)}${l.odds && l.st === 'pre' ? ' · cuotas' : ''}${l.note ? ' · ' + esc(l.note) : ''}`).join(' · ');
-    return `<div class="tie${live ? ' live' : ''}">${row(H, 'h', ph)}${row(A, 'a', 1 - ph)}${!w && !isNaN(ph) ? `<div class="pbar"><i style="width:${(ph * 100).toFixed(1)}%"></i></div>` : ''}<div class="meta">${meta}</div></div>`;
+    const row = (X, side, p, f) => X ? `<div class="tr ${w ? (w === X.code ? 'w' : 'l') : ''}">${crest(X, 's')}<span class="n">${NT(esc(X.name))}${X.tier > 1 ? ` <span class="src">${esc(short[Math.min(X.tier, short.length) - 1] || '')}</span>` : ''}</span><b class="num">${H && A ? sc(side) : ''}</b><span class="num">${w ? '' : pc(p)}</span></div>`
+      : `<div class="tr"><span class="cr s"></span><span class="n src">${NT(esc(from(k, f)))}</span><b class="num"></b><span class="num">${pc(p)}</span></div>`;
+    const meta = H && A && e.length ? e.map((l, i) => `${rd.legs === 2 ? (i ? 'Vuelta ' : 'Ida ') : ''}${l.st === 'in' ? `<span class="pill live">${l.min || ''}′</span>` : l.st === 'post' ? 'Final' : fmtD(l.date)}${l.odds && l.st === 'pre' ? ' · cuotas' : ''}${l.note ? ' · ' + esc(l.note) : ''}`).join(' · ') : 'Sin fecha todavía';
+    return `<div class="tie${live ? ' live' : ''}">${row(H, 'h', ph, t.hf)}${row(A, 'a', 1 - ph, t.af)}${!w && !isNaN(ph) ? `<div class="pbar"><i style="width:${(ph * 100).toFixed(1)}%"></i></div>` : ''}<div class="meta">${meta}</div></div>`;
   };
-  $('cbk').innerHTML = C.rounds.map((rd, k) => `<div class="col"><h3>${esc(rd.name)}</h3>${rd.ties.length ? rd.ties.map(t => tieH(rd, t)).join('') : (() => { const al = [...C.teams].filter(t => t.reach[k] > 0).sort((a, b) => b.reach[k] - a.reach[k]).slice(0, 6); return `<div class="slot">Sin sortear. Más probables aquí:<br>${al.map(t => `${crest(t, 's')} ${NT(esc(t.name))} ${pc(t.reach[k])}`).join('<br>')}</div>`; })()}</div>`).join('');
+  $('cbk').style.gridTemplateColumns = `repeat(${nr},minmax(200px,1fr))`;
+  $('cbk').innerHTML = C.rounds.map((rd, k) => `<div class="col"><h3>${esc(rd.name)}</h3>${rd.ties.length ? rd.ties.map(t => tieH(rd, t, k)).join('') : (() => { const al = [...C.teams].filter(t => t.reach[k] > 0).sort((a, b) => b.reach[k] - a.reach[k]).slice(0, 6); return `<div class="slot">Sin sortear. Más probables aquí:<br>${al.map(t => `${crest(t, 's')} ${NT(esc(t.name))} ${pc(t.reach[k])}`).join('<br>')}</div>`; })()}</div>`).join('');
   const labs = C.rounds.map(r => r.name).slice(1).concat('Campeón');
-  $('ctab').innerHTML = `<thead><tr><th class="l">Equipo</th><th class="hm">Categoría</th><th class="hs">Elo</th>${labs.map(l => `<th>${SH(esc(l))}</th>`).join('')}</tr></thead><tbody>${fav.map(t => `<tr><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td class="hm">${t.tier === 1 ? 'Primera' : t.tier === 2 ? 'Segunda' : 'RFEF'}</td><td class="hs">${t.elo}</td>${t.reach.slice(1).map(v => `<td class="pc" style="--v:${v}"><span>${pc(v, v < .1 && v > 0 ? 1 : 0)}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
+  // las rondas ya jugadas para todos no aportan nada: se empieza en la primera que se simula
+  const k0 = Math.max(1, C.r1 || 0);
+  $('ctab').innerHTML = `<thead><tr><th class="l">Equipo</th><th class="hm">Categoría</th><th class="hs">Elo</th>${labs.slice(k0 - 1).map(l => `<th>${SH(esc(l))}</th>`).join('')}</tr></thead><tbody>${fav.filter(t => t.reach[C.r1 || 0] > 0).map(t => `<tr><td class="tm"><span class="tw">${crest(t)}${NT(esc(t.name))}</span></td><td class="hm">${esc(tiers[Math.min(t.tier, tiers.length) - 1])}</td><td class="hs">${t.elo}</td>${t.reach.slice(k0).map(v => `<td class="pc" style="--v:${v}"><span>${pc(v, v < .1 && v > 0 ? 1 : 0)}</span></td>`).join('')}</tr>`).join('')}</tbody>`;
 }
 
 if (!location.hash) history.replaceState(null, '', '#laliga');
-{ const v0 = location.hash.slice(1).split('/')[0]; if (LGS[v0]) LKEY = v0; }
+{ const v0 = location.hash.slice(1).split('/')[0]; if (LGS[v0]) LKEY = v0; if (CUPS[v0]) CKEY = v0; }
 route(); load();
 </script>
 <script data-goatcounter="https://simulador-europa.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>

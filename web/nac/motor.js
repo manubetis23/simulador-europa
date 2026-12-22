@@ -252,17 +252,23 @@ export function schedule(L, prm0 = {}) {
   return L.teams.map((t, i) => ({ code: t.code, left: c[i], opp: c[i] ? s[i] / c[i] : NaN, xpLeft: xp[i] }));
 }
 
-// ---------- COPA (eliminatorias con sorteo puro, como la Copa del Rey)
-// C = { teams:[{code,name,elo,tier}], rounds:[{name,legs:1|2,neutral:bool,ties:[{h,a,legs:[{hg,ag,st,min,pen:[x,y]|null,date,odds}], winner}]}] }
-// Regla de campo a partido único: juega en casa el de categoría inferior; misma categoría, el primero que sale en el sorteo.
+// ---------- COPA (eliminatorias: cuadro fijo o sorteo en cada ronda)
+// C = { teams:[{code,name,elo,tier}], home:{gap,min}, rounds:[{name,legs:1|2,neutral,et,ties:[{h,a,hf,af,legs:[{hg,ag,st,min,pen:[x,y]|null,date,odds}], winner}]}] }
+// Un lado sin equipo (h o a null) lo ocupa el ganador del cruce hf/af (índice) de la ronda anterior: cuadro fijo (Coppa Italia).
+// Ronda sin cruces: se sortea. A partido único juega en casa el primero que sale, salvo que el otro sea de una categoría
+// home.gap o más por debajo (y de categoría home.min o inferior): entonces juega en casa el de abajo.
+// et = false: empate a los 90 (o en el global) va directo a penaltis, sin prórroga.
 export function simCup(C, prm0 = {}, opt = {}) {
   const prm = { ...DEF_PRM, ...prm0 }, R = rng(opt.seed || 777), gauss = gaussOf(R), pois = poisOf(R);
   const n = C.teams.length, idx = Object.fromEntries(C.teams.map((t, i) => [t.code, i])), tier = C.teams.map(t => t.tier || 1), r0 = C.teams.map(t => t.elo);
+  const hm = { gap: 1, min: 0, ...(C.home || {}) };
   const nr = C.rounds.length, N = prm.N;
+  const known = t => idx[t.h] != null && idx[t.a] != null;
   // primera ronda que no está completa: desde ahí se simula
   let r1 = C.rounds.findIndex(rd => !rd.ties.length || rd.ties.some(t => !t.winner));
   if (r1 < 0) r1 = nr;
   const alive0 = r1 === 0 ? C.teams.map((_, i) => i) : C.rounds[r1 - 1].ties.map(t => idx[t.winner]).filter(x => x != null);
+  const prevW0 = r1 === 0 ? [] : C.rounds[r1 - 1].ties.map(t => idx[t.winner]);
   const reach = new Float64Array(n * (nr + 1)), tieW = new Map();
   const game = (r, h, a, neutral, st) => {           // un partido; st = partido en juego o con cuotas
     let lam = st && st.odds && st.st !== 'in' ? oddsLam(st.odds) : eloLam(r[h] - r[a] + (neutral ? 0 : prm.hfa), prm.G);
@@ -273,45 +279,51 @@ export function simCup(C, prm0 = {}, opt = {}) {
   const pens = () => R() < .5;
   for (let s = 0; s < N; s++) {
     const r = r0.map(v => v + prm.sd * gauss());
-    let alive = alive0.slice();
+    let alive = alive0.slice(), prevW = prevW0;
     for (const t of alive) reach[t * (nr + 1) + r1]++;
     for (let k = r1; k < nr; k++) {
-      const rd = C.rounds[k], next = [];
+      const rd = C.rounds[k], next = [], et = rd.et !== false;
       let pairs;
-      if (rd.ties.length && rd.ties.every(t => idx[t.h] != null && idx[t.a] != null)) pairs = rd.ties.map(t => ({ h: idx[t.h], a: idx[t.a], t }));
+      if (rd.ties.length && rd.ties.every(t => (idx[t.h] != null || t.hf != null) && (idx[t.a] != null || t.af != null)))
+        pairs = rd.ties.map((t, i) => ({ h: idx[t.h] ?? prevW[t.hf], a: idx[t.a] ?? prevW[t.af], t, i }));
       else { // sorteo
         const pool = alive.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-        pairs = []; for (let i = 0; i + 1 < pool.length; i += 2) { let h = pool[i], a = pool[i + 1]; if (rd.legs === 1 && !rd.neutral && tier[a] > tier[h]) [h, a] = [a, h]; pairs.push({ h, a, t: null }); }
+        pairs = []; for (let i = 0; i + 1 < pool.length; i += 2) { let h = pool[i], a = pool[i + 1]; if (rd.legs === 1 && !rd.neutral && tier[a] - tier[h] >= hm.gap && tier[a] >= hm.min) [h, a] = [a, h]; pairs.push({ h, a, t: null }); }
         if (pool.length % 2) next.push(pool[pool.length - 1]);
       }
-      for (const { h, a, t } of pairs) {
+      const W = [];
+      for (const { h, a, t, i } of pairs) {
         let w;
+        const lg = t && known(t) ? t.legs : [];        // los partidos de ESPN solo valen si el cruce ya tiene sus dos equipos
         if (t && t.winner) w = idx[t.winner];
         else if (rd.legs === 2) {
-          const L1 = t && t.legs[0] && t.legs[0].st === 'post' ? [+t.legs[0].hg, +t.legs[0].ag] : game(r, h, a, false, t && t.legs[0]);
-          const l2 = t && t.legs[1];
-          let [y2, x2, lam] = l2 && l2.st === 'post' ? [+l2.hg, +l2.ag, null] : game(r, a, h, false, l2); // vuelta en casa del visitante de la ida
+          const L1 = lg[0] && lg[0].st === 'post' ? [+lg[0].hg, +lg[0].ag] : game(r, h, a, false, lg[0]);
+          const l2 = lg[1];
+          let [y2, x2, lam] = l2 && l2.st === 'post' ? [+l2.hg, +l2.ag, null] : game(r, a, h, rd.neutral, l2); // vuelta en casa del visitante de la ida
           let A = L1[0] + x2, B = L1[1] + y2;
-          if (A === B) { if (l2 && l2.st === 'post') w = l2.pen ? (l2.pen[0] > l2.pen[1] ? a : h) : (R() < .5 ? h : a); else { const [p, q] = extraTime(lam, y2, x2); A = L1[0] + q; B = L1[1] + p; w = A > B ? h : A < B ? a : (pens() ? h : a); } }
+          if (A === B) {
+            if (l2 && l2.st === 'post') w = l2.pen ? (l2.pen[0] > l2.pen[1] ? a : h) : (R() < .5 ? h : a);
+            else if (et) { const [p, q] = extraTime(lam, y2, x2); A = L1[0] + q; B = L1[1] + p; w = A > B ? h : A < B ? a : (pens() ? h : a); }
+            else w = pens() ? h : a;
+          }
           else w = A > B ? h : a;
         } else {
-          const l = t && t.legs[0];
+          const l = lg[0];
           let [x, y, lam] = game(r, h, a, rd.neutral, l);
-          if (x === y) { [x, y] = extraTime(lam, x, y); }
+          if (x === y && et) { [x, y] = extraTime(lam, x, y); }
           w = x > y ? h : x < y ? a : (pens() ? h : a);
         }
-        next.push(w);
-        if (t) { const key = k + ':' + t.h + '|' + t.a; tieW.set(key, (tieW.get(key) || 0) + (w === h ? 1 : 0)); }
-        if (prm.K) { /* sin Elo dinámico en copa: pocos partidos */ }
+        next.push(w); if (t) W[i] = w;
+        if (t) { const key = k + ':' + i; tieW.set(key, (tieW.get(key) || 0) + (w === h ? 1 : 0)); }
       }
-      alive = next;
+      alive = next; prevW = W;
       for (const t of alive) reach[t * (nr + 1) + k + 1]++;
     }
   }
   const inRound = k => new Set(C.rounds[k].ties.flatMap(t => [idx[t.h], idx[t.a]]));
   const past = Array.from({ length: r1 }, (_, k) => inRound(k));
   const teams = C.teams.map((t, i) => ({ code: t.code, reach: Array.from({ length: nr + 1 }, (_, k) => k < r1 ? (past[k].has(i) ? 1 : 0) : reach[i * (nr + 1) + k] / N) }));
-  const ties = []; for (const [k, v] of tieW) { const [rk, p] = k.split(':'), [h, a] = p.split('|'); ties.push({ round: +rk, h, a, ph: v / N }); }
+  const ties = []; for (const [k, v] of tieW) { const [rk, i] = k.split(':').map(Number), t = C.rounds[rk].ties[i]; ties.push({ round: rk, i, h: t.h, a: t.a, ph: v / N }); }
   return { N, r1, teams, ties, champ: Object.fromEntries(teams.map(t => [t.code, t.reach[nr]]).filter(x => x[1] > 0)) };
 }
 

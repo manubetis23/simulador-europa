@@ -9,7 +9,7 @@ import http from 'node:http';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runNacional, LEAGUES } from './nacional.mjs';
+import { runNacional, LEAGUES, CUPS } from './nacional.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HTML_FILE = process.env.LOCAL_HTML || path.join(ROOT, 'web', 'index.html');
@@ -166,20 +166,20 @@ async function cycle(html) {
   return F;
 }
 
-// ---- ligas y copas nacionales (LaLiga y Copa del Rey): sin Chrome, el motor corre en Node
+// ---- ligas y copas nacionales (cinco ligas y sus copas): sin Chrome, el motor corre en Node
 let nacT = 0, nacLive = false, nacPrev = null;
 async function nacional(epsOut) {
   const gap = nacLive ? 90e3 : 10 * 60e3;
   if (nacT && Date.now() - nacT < gap && !FORCE) return;
   nacT = Date.now();
   try {
-    if (!nacPrev) { nacPrev = {}; for (const k of [...Object.keys(LEAGUES), 'copa']) nacPrev[k] = await getData(`nac-${k}.json`); }
+    if (!nacPrev) { nacPrev = {}; for (const k of [...Object.keys(LEAGUES), ...Object.keys(CUPS)]) nacPrev[k] = await getData(`nac-${k}.json`); }
     const eps = epsOut || await getData('sim-eps.json'), pEps = {};
     for (const x of (eps && eps.stA) || []) if (x.top != null && x.code) pEps[x.code] = x.top;   // por código de país (ESP, ENG…)
     const o = await runNacional({ prev: nacPrev, pEps, force: FORCE, log });
-    for (const k of Object.keys(o)) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
+    for (const k of Object.keys(o)) if (o[k] && (!nacPrev[k] || o[k].sig !== nacPrev[k].sig || o[k].full !== nacPrev[k].full)) { await put(`nac-${k}.json`, JSON.stringify(o[k])); note(`nac-${k}.json publicado (${o[k].eloSrc === 'ClubElo' ? 'Elo ClubElo' : 'Elo propio'})`); }
     nacPrev = o;
-    nacLive = Object.keys(LEAGUES).some(k => o[k] && o[k].live) || !!(o.copa && o.copa.rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
+    nacLive = Object.keys(LEAGUES).some(k => o[k] && o[k].live) || Object.keys(CUPS).some(k => o[k] && o[k].rounds.some(r => r.ties.some(t => t.legs.some(e => e.st === 'in'))));
   } catch (e) { console.log('::warning::Ligas nacionales: ' + e.message); }
 }
 
