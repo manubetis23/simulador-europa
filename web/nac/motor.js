@@ -176,14 +176,14 @@ export function simLeague(L, extra = {}, prm0 = {}, opt = {}) {
     let best = 0; ps.forEach((v, k) => { if (v > ps[best]) best = k; });
     return { code: t.code, xp: sP[i] / N, xgd: sGD[i] / N, xgf: sGF[i] / N, pos: ps, best: best + 1,
       champ: ps[0], ucl: Q.ucl[i] / N, uel: Q.uel[i] / N, uecl: Q.uecl[i] / N, eur: (Q.ucl[i] + Q.uel[i] + Q.uecl[i]) / N,
-      rel: ps.slice(n - rules.rel).reduce((a, b) => a + b, 0) };
+      rel: ps.slice(n - rules.rel).reduce((a, b) => a + b, 0), po: rules.po ? ps.slice(n - rules.rel - rules.po, n - rules.rel).reduce((a, b) => a + b, 0) : 0 };
   });
   const thr = k => { const h = ptsAt[k]; const out = []; let c = 0; for (let p = 0; p < 120; p++) { if (h[p]) out.push([p, h[p] / N]); c += h[p]; } return out; };
   const watch = pend.slice(0, W).map((f, m) => {
     const by = [0, 1, 2].map(o => { const b = m * 3 + o, c = condN[b]; if (c < 200) return null; const off = b * n * TG; return L.teams.map((_, t) => Array.from({ length: TG }, (_, g) => cond[off + t * TG + g] / c)); });
     return { h: f.h, a: f.a, date: f.date, n: [0, 1, 2].map(o => condN[m * 3 + o] / N), by };
   });
-  return { N, ts: Date.now(), teams: T, thr: { top: thr(rules.ucl - 1), safe: thr(n - rules.rel - 1), rel: thr(n - rules.rel) },
+  return { N, ts: Date.now(), teams: T, thr: { top: thr(rules.ucl - 1), safe: thr(n - rules.rel - (rules.po || 0) - 1), rel: thr(n - rules.rel - (rules.po || 0)) },
     mp: pend.map((f, m) => ({ h: f.h, a: f.a, p: [mw[m * 3] / N, mw[m * 3 + 1] / N, mw[m * 3 + 2] / N] })), watch, pEps, cup: extra.cup || null };
 }
 
